@@ -1,6 +1,6 @@
 # Database
 
-PostgreSQL 18, schema `agentdb`, 31 tables and 3 views. The SQL is in `db/migrations/00001_init.up.sql`; this file explains it.
+PostgreSQL 18, schema `agentdb`, 31 original tables plus session, request and transcript extensions. `00001_init` is the tested baseline. Board, context and session behavior live in additive migrations `00002` through `00004`. The application pool uses 16 connections.
 
 ## Map
 
@@ -76,9 +76,23 @@ erDiagram
 - **Transactions:** short, and never open while waiting for you. A held draft is a row, not an open transaction.
 - **Changes:** never edit a migration that has run. Add the next number. Each has a `.up.sql` and a `.down.sql`, except where undoing would lose data. sqlx refuses to start if a migration that already ran was edited.
 - **Backup before change:** `acb up` makes a backup before it runs a new migration.
-- **Queries:** only in `crates/store`, with `sqlx::query!` and `query_as!`. The compiler checks them against the real tables. After changing one, run `cargo sqlx prepare` and commit `.sqlx/`.
-- **Not built in:** deleting one session needs a function that removes its rows in the right order. Add it as `00002` in step 10, with a test.
+- **Queries:** only in `crates/store`, with `sqlx::query!` and `query_as!`. The compiler checks them against the real tables. After changing one, run `cargo sqlx prepare` and commit `.sqlx/`. Offline compilation is saved.
+- Session deletion, atomic event ingest, timeline snapshots and request expiry are in `00002` through `00004`. Disposable database tests cover their current local paths.
 
 ## Size
 
 You chose to keep everything. Transcripts will be most of it. PostgreSQL compresses long text by itself. The settings screen shows the size, and the board warns when the Mac has less than 50 GB free. If `transcript_entries` ever becomes slow, split it by month with a new migration.
+
+## R2 storage and recovery
+
+| Migration | Responsibility |
+| --- | --- |
+| 00005 | Ticket acceptance, criteria, task dependencies and output checks, role handoffs, run limits, messages, prompts, rule decisions and draft receipts |
+| 00006 | Serialize concurrent selections and completions on the ticket with a transaction-scoped advisory lock |
+| 00007 | File collisions, usage reported by tools, searchable history and version comparison |
+| 00008 | Card warnings and stops, actor-specific reads, session stop checks, tool inventory and Git revision checks |
+| 00009 | Prevent stale events from renewing expired leases. Reopen an accepted ticket on new work or criteria. |
+
+The board passes a null actor to the store only on authenticated human operations. The socket supplies the agent number. PostgreSQL restricts each operation and checks task ownership. A claim lasts 30 minutes. Recent events renew live claims, and wake reconciliation adjusts leases and run time before agents may claim again.
+
+Run `node tests/work.mjs` against disposable PostgreSQL to replay the ticket, contention and recovery checks. Use `node tests/work.mjs --prepare` after changing checked store queries to refresh offline metadata. Both modes create and remove their own database.
