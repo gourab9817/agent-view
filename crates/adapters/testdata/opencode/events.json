@@ -1,0 +1,10 @@
+[
+  {"native":{"type":"session.created","properties":{"info":{"id":"s1","directory":"/demo","title":"private"}}},"input":{"session_id":"s1","cwd":"/demo","hook_event_name":"SessionStart"},"type":"session.started","state":"queued"},
+  {"native":{"type":"session.status","properties":{"sessionID":"s1","status":{"type":"busy"}}},"input":{"session_id":"s1","cwd":"/demo","hook_event_name":"UserPromptSubmit"},"type":"prompt.sent","state":"working"},
+  {"native":{"type":"session.idle","properties":{"sessionID":"s1"}},"input":{"session_id":"s1","cwd":"/demo","hook_event_name":"Stop"},"type":"turn.ended","state":"finished"},
+  {"native":{"type":"session.execution.started","data":{"sessionID":"s1","text":"private"}},"input":{"session_id":"s1","cwd":"/demo","hook_event_name":"UserPromptSubmit"},"type":"prompt.sent","state":"working"},
+  {"native":{"type":"session.execution.succeeded","sessionID":"s1"},"input":{"session_id":"s1","cwd":"/demo","hook_event_name":"Stop"},"type":"turn.ended","state":"finished"},
+  {"native":{"type":"session.execution.failed","data":{"sessionID":"s1","error":"private"}},"input":{"session_id":"s1","cwd":"/demo","hook_event_name":"Error"},"type":"turn.ended","state":"failed"},
+  {"native":{"type":"session.execution.interrupted","sessionID":"s1"},"input":{"session_id":"s1","cwd":"/demo","hook_event_name":"Interrupt"},"type":"turn.interrupted","state":"stopped"},
+  {"native":{"type":"session.deleted","properties":{"info":{"id":"s1"}}},"input":{"session_id":"s1","cwd":"/demo","hook_event_name":"SessionEnd"},"type":"session.ended","state":"disconnected"}
+]
