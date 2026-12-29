@@ -1,10 +1,14 @@
 # Agent Control Board
 
-A local dashboard for supervising Claude Code and Codex on macOS.
+A local macOS dashboard for Claude Code and Codex, with a watch-only OpenCode section.
+
+**Continuing the project?** Start with the [engineering handoff](instruction/docs/handoff.md) for the remaining work, test commands and acceptance checklist.
 
 The local build includes session monitoring, the answer board and R2 ticket collaboration. Open **Work** on the connected board for the queue, acceptance criteria, runs, results, draft review, rules, search, comparison and catch-up.
 
-**Simulation status** — R2 steps 14–20 have local test coverage. Live agent and physical sleep checks remain open. Automatic checkout interception is incomplete. Keep live controls disabled and do not rely on this build to prevent external actions.
+**R3** adds **Start agent** for configured Claude Code agents and Codex profiles, plus [adapter registration](instruction/docs/architecture.md#14-adding-a-terminal-observer). Launch is off by default. See the [launch setup](instruction/docs/architecture.md#13-starting-a-session-from-the-page) and [OpenCode observer instructions](instruction/docs/hooks.md#opencode-observer).
+
+**Simulation status** — R2 and R3 steps 14–22 have local test coverage. Live agent and physical sleep checks remain open. Automatic checkout interception is incomplete. Keep live controls disabled and do not rely on this build to prevent external actions.
 
 ## Start here
 

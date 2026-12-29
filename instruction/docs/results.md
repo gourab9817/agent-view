@@ -2,6 +2,25 @@
 
 29 December 2026 · macOS 26.5.2 · Apple Silicon · 48 GiB RAM
 
+## R3 regression run
+
+| Check | Result |
+| --- | --- |
+| Rust workspace, Clippy, formatting, dependency policy, Vitest and TypeScript | Passed. Existing dependency warnings remain. |
+| Hook and browser | 500 masked spool records. Board exercise included 200 cards, launch correlation, OpenCode grouping, Work views, accessibility and mobile layout. |
+| Storage | During a 60.8 second database outage, 1,000 synthetic events were spooled. All IDs matched once after recovery. A fresh restore matched and the service simulation passed. |
+| PostgreSQL | 30-connection suite passed with zero failed transactions and 95% of writes within 6.4 ms. |
+| Work | ABC-123, four workers completing 20 unique tasks, lease recovery, simulated sleep, rules and history checks passed again. |
+
+The [handoff](handoff.md) includes the commands and outstanding acceptance checks. Measurements are local samples and can vary across runs.
+
+## R3 step 22 · terminal observer
+
+- The original interface registered two brands in several modules. The registry change is isolated in `cad02f1`. Review `git diff --name-only cad02f1 11fc10a` to verify that the OpenCode addition touches only `crates/adapters/src/opencode/` and `crates/adapters/testdata/opencode/`.
+- Eight synthetic native events passed translation and Rust replay. Stubbed V1 and V2 plugin entry points emitted only the session ID, folder and hook name. Tests cover missing IDs, unknown events, other folders, unsupported requests and cleanup.
+- The disposable service accepted a simulated observer session, grouped its ticket, showed a finished card and refused prompt delivery and work commands. The browser test exercised a third brand section. The signed release passed ad hoc verification. The synthetic hook benchmark recorded 500 launches with a 7.25 ms p95.
+- The tests do not prove real OpenCode packaging, binary identity, macOS automation or event delivery. See [the handoff](handoff.md) for the live matrix.
+
 ## R3 step 21 · launching
 
 - Launcher unit tests cover both terminal plans, shell quoting, disallowed presets and folders, credentials, control characters, disabled launch, single use and expiration.
@@ -64,7 +83,7 @@ These are local simulation and database results. Real Claude Code or Codex sessi
 
 ## R1c status
 
-No R1c acceptance tests have run. The adapter matcher is an unfinished start only. It is not connected to `acb-hook`, service intake or database drafts. Approval, publication, protection and checkout UI routes are absent. Steps 11–13 remain unchecked. Treat all checkout actions as unprotected until the end-to-end local simulations and later real-agent tests pass.
+R2 exercised explicitly submitted drafts, editing, approval fingerprints, one release and receipt tracking. The adapter identifies some potential checkout actions. Hook intake does not enforce automatic checkout. The protection page, automatic delivery and full R1c acceptance matrix remain open. Treat direct external actions as unprotected. See [the remaining steps](handoff.md).
 
 ## Step 0
 
@@ -120,4 +139,4 @@ The preview loaded both sources at desktop width and passed the 375 px horizonta
 
 ## Live verification
 
-Use disposable personal sessions and settings copies. Record agent versions, exact outcomes and redacted evidence before enabling a capability. Live tests must never install the version-only hook. External posts, pushes, real settings changes and other users' sessions are outside these probes.
+Use disposable personal sessions and settings copies. Record agent versions, exact outcomes and redacted evidence before enabling a capability. Verify the actual signed hook and its capabilities before any live test. External posts, pushes, real settings changes and other users' sessions are outside these probes.

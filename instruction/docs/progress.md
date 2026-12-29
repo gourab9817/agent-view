@@ -1,10 +1,16 @@
 # Progress
 
+## 2026-12-29 — R3 step 22 implemented locally · handoff ready
+
+- Start with the [engineering handoff](handoff.md). The first unresolved implementation work is R1c step 11. Steps 1 and 11–13 are still unchecked in the plan.
+- The registry now supplies both executables and board sections. OpenCode is a watch-only observer. Its separate commit changes only the adapter and test-data folders.
+- The replay, permission refusal, simulated database and browser section checks passed. Live terminal launches, actual CLI hooks and OpenCode installation are deferred. No real profiles or accounts were changed.
+
 ## 2026-12-29 — R3 step 21 implemented locally
 
 - Start agent opens a configured Claude Code agent or Codex profile in a new terminal window. The board waits for a matching start event.
 - The command carries a single-use lookup key. Prompt text stays off the terminal command line until the selected CLI receives it.
-- Local form, validation and database checks passed. Real windows, profile resolution and paid sessions remain deferred. Next, remove two-brand assumptions before adding the third adapter.
+- Local form, validation and database checks passed. Real windows, profile resolution and paid sessions remain deferred. The registry work is recorded above.
 
 ## 2026-12-29 — R2 steps 14–20 implemented and exercised locally
 
@@ -20,7 +26,7 @@
 
 A PostgreSQL cursor could lock multiple ready tasks. Claims and completions now serialize per ticket. A delayed event cannot revive an expired lease. Adding work after acceptance reopens the ticket.
 
-**Resume here.** Run `make test-work`, `make test-storage`, `make test-board` and `make check`. R1c interception and protection coverage remain open independently of R3. Leave live sessions and external delivery off until authorized. The test handoff is code to QA, configurable in Work → Runs. No personal handoff configuration was supplied.
+**R2 regression checks.** Run `make test-work`, `make test-storage`, `make test-board` and `make check`. R1c interception and protection coverage remain open independently of R3. Leave live sessions and external delivery off until authorized. The test handoff is code to QA, configurable in Work → Runs. No personal handoff configuration was supplied.
 
 ## 2026-12-29 — R1c remains partial
 

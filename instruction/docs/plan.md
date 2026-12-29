@@ -1,5 +1,7 @@
 # Build plan
 
+**After R3** — Read [the engineering handoff](handoff.md) first. Steps 0, 2–10 and 14–22 have local implementation checks. Step 1 still needs live probes. Steps 11–13 remain partial. Live confirmation is tracked separately for every release.
+
 Twenty-three steps, in order. Each one ends with something you can see working. Do one step per Claude Code session. At the end, look at the changes, then let the session commit.
 
 | Part | Steps | You get |
@@ -373,7 +375,7 @@ The checks below track implementation and local verification. Live acceptance st
 
 ### Step 22. Another terminal agent
 
-- [ ] The shared registry now covers process matching, hook dispatch and UI grouping. Verify the third brand using only the two planned folders.
+- [x] OpenCode observation added in the two planned folders after the registry fix. Fixture replay, service and browser checks passed. Live plugin and process verification remain open.
 
 **Covers:** F46
 

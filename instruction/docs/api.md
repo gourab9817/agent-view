@@ -156,3 +156,7 @@ Old context defaults to a conservative 500 serialized bytes, with an explicit hi
 Use the human page login for `GET /v1/launch` and the page change token for `POST /v1/launch`. The GET response contains enabled, folders and presets by brand. Submit terminal (Terminal or Ghostty), folder, brand, preset and prompt. The server rechecks the list and returns HTTP 202 with a launch_id after the terminal accepts the command. Only a matching card confirms startup. The agent work socket has no launch operation.
 
 The new window calls `acb launch-input` with a single-use random key to fetch the prompt over the private socket. Unclaimed keys expire after 60 seconds. Do not retry a launch until the window and hooks have been checked. Execution requires an explicitly configured absolute CLI path. The board passes the prompt as a single CLI argument, which may be visible to local process inspection.
+
+## Observer sections
+
+`GET /v1/board` includes a brands object mapping registered IDs to display names. Cards also carry brand_name and an optional launch_id. Observer capabilities for answer, open_terminal and checkout are all no. The agent socket refuses work commands for observers. Their lifecycle events use the same local verified hook transport.

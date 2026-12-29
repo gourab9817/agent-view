@@ -126,3 +126,21 @@ Used to deliver a go-ahead or a next prompt. [The channel is documented](https:/
 - Claude Code sends the `permission_prompt` notification about six seconds late. We use PermissionRequest instead.
 - Async hooks cannot decide anything, so we do not use them.
 - Codex can run up to eight background hooks at once, in any order. We use normal hooks, so order is kept.
+
+## OpenCode observer
+
+The optional [server plugin bridge](../../crates/adapters/src/opencode/bridge.mjs) targets the [OpenCode server plugin interfaces](https://opencode.ai/docs/build/plugins/server). It is not installed by `acb setup`. The local tests use synthetic V1 and V2 events. No live OpenCode release has been certified.
+
+For a future authorized test, use a disposable personal project and a dedicated board instance. Build both binaries from the same checkout. Configure the OpenCode process with these absolute paths before startup.
+
+| Variable | Value |
+| --- | --- |
+| ACB_HOME | Private data directory of the test board |
+| ACB_HOOK | Absolute path to the matching built acb-hook |
+| ACB_OPENCODE_ROOT | Exact canonical directory of the disposable test project |
+
+Use the installed version's [local plugin loading mechanism](https://opencode.ai/docs/plugins/) in that project only. One option for versions with project plugin discovery is a local .opencode/plugins/acb.js entry that re-exports the default object from the bridge's absolute file URL. Keep the bridge itself outside the auto-loaded directory so it loads only once. Do not enable it globally.
+
+The bridge maps creation, work, completion, interruption, failure and deletion to common events. Only session ID, folder and event name pass through standard input. The hook adds normal process and repository metadata. It ignores an unknown process ancestor. Verify that the native process is named opencode. A shared runtime name cannot establish identity. A detached server may represent several sessions and may outlive its terminal. No terminal focus, prompt delivery, permissions, agent commands, transcript collection or checkout controls are provided for this brand.
+
+Check a new card, ticket grouping and state transitions in the OpenCode section. Remove the isolated plugin entry and test-only variables to stop observing. If no card arrives, check the exact directory, process identity, plugin event shapes and rebuilt hook before changing code. Do not relax the ancestry check.

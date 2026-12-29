@@ -18,7 +18,7 @@ check: web-build
 	cargo fmt --all --check
 	cargo deny --locked check --hide-inclusion-graph
 	cd web && pnpm test && pnpm run typecheck
-	node --test spikes/*.test.mjs tests/*.test.mjs
+	node --test spikes/*.test.mjs tests/*.test.mjs crates/adapters/testdata/*/*.test.mjs
 
 dev: web-install
 	cd web && pnpm run dev

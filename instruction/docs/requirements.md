@@ -33,6 +33,8 @@ PostgreSQL 19 is out, but it is new. Version 18 has every feature we use.
 | Claude Code | 2.1.295 or newer | `onFailure: "block"` for hooks was added then. This also has the message channel (2.1.224) |
 | Codex CLI | A version whose `/hooks` lists PreToolUse, PermissionRequest, SubagentStart and PreCompact | Hooks must be reviewed and trusted there after every change |
 
+OpenCode is optional for live observer testing. The adapter tests use fixture events without an installed or signed-in OpenCode CLI. See [observer setup](hooks.md#opencode-observer).
+
 ## Backend
 
 | Tool | Version | Status | Used for |

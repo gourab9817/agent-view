@@ -1,0 +1,63 @@
+# Agent Control Board · engineering handoff
+
+**29 December 2026 · macOS · local simulations only**
+
+Start with [progress](progress.md), [test evidence](results.md) and the [step-by-step plan](plan.md). The [PRD](prd.md) defines acceptance. Follow [the repository instructions](../CLAUDE.md) for changes. A checked implementation box alone does not establish live acceptance. The private planning archive is unnecessary for these checks.
+
+**First development task** — finish R1c step 11. The current checkout flow works for cooperating agents that submit drafts. A direct Git or platform command can bypass it. In particular, a service outage can leave a tool call unblocked. Do not rely on the board to prevent publishing or to enforce an emergency stop offline.
+
+## What shipped
+
+| Area | Local baseline | Open acceptance |
+| --- | --- | --- |
+| Foundation 0–1 | Build, signatures, eleven probes and PostgreSQL tests | T1–T3, T5–T7, T9–T11 live checks in [results](results.md) |
+| R1a and R1b 2–10 | Storage, hook ingestion, UI, broker, activity, notifications and snapshots | Real hook sources, process identity, profile coexistence, terminal behavior and masking under failure |
+| R1c 11–13 | Explicit drafts, editing, fingerprint checks, one release and publication receipts | Automatic interception, protection reporting, live delivery and reliability |
+| R2 14–20 | Queue, versioned results, handoffs, rules, history and simulated ABC-123 | End-to-end real workers, sleep, notifications, usage records and external receipts |
+| R3 21 | `3264894` adds a launch form, authenticated API and a card linked to SessionStart | Verify the new window, correct account, preset and prompt on the Mac |
+| R3 22 | `cad02f1` prepares the registry. `11fc10a` adds OpenCode in exactly two folders | Verify plugin packaging, actual events and process ancestry on a supported installation |
+
+## Reproduce the local checks
+
+Use a personal clone with the [required tools](requirements.md). Run from the repository root. The service and browser simulations use disposable state. They do not require a paid model or changes to agent settings.
+
+```sh
+SQLX_OFFLINE=true make check
+SQLX_OFFLINE=true make sign
+node tests/hook.mjs
+node tests/board.mjs
+make test-work
+node tests/storage.mjs
+make test-db
+```
+
+- `make check` builds the embedded page and runs the Rust, TypeScript, adapter and Node checks. The database-backed Rust simulation is intentionally ignored here. The storage suite invokes it with a disposable database.
+- The browser test uses local Chrome on a fresh headless profile and a loopback fixture API. It does not launch Ghostty or Terminal. Hook latency measures a synthetic subprocess.
+- Use Rancher Desktop with the local PostgreSQL 18.7 image and PostgreSQL tools. Run the database suites sequentially. Storage deliberately stops its own database for a minute, then checks event IDs, masking, backup and restore. Use `node tests/storage.mjs --service-only` to repeat just the service checks after a build.
+- Use the isolated `make test-db` target. Running `db/tests/run.sh` directly can drop a schema. Keep the 30-connection setting. After changing checked queries run `node tests/work.mjs --prepare` and review the offline metadata. Add migrations after 00010.
+- Use `make dev` for the disconnected preview. For the connected board, use a dedicated private ACB_HOME and the same ports and environment in each human terminal. Run `bin/acb up`, then `bin/acb serve`. In the second human terminal run `bin/acb open`. Stop the service with Ctrl-C and run `bin/acb down` for that instance. Never commit its data directory.
+
+## Suggested split of remaining work
+
+The coding agent can work against fixtures. The testing partner can independently rerun the baseline and inspect the evidence. Real account use, paid prompts, profile changes, terminal automation and external delivery require separate authorization. Leave the default answer hold at zero and live controls off in the meantime.
+
+### Coding agent
+
+- [ ] **11 · Enforce checkout.** Start in `crates/adapters/src/lib.rs`, `crates/acb/src/intake.rs` and `crates/hook/src/main.rs`. Turn every case in `config/checkout-samples.json` into a test. Classify file edits and shell commands correctly, bind held drafts to the session and show the Git branch and changed files. Prove timeout, unavailable service, restart and missing-hook behavior for each supported action. Mark unsupported protection honestly.
+- [ ] **12 · Close the release path.** Reuse the draft API, publication ledger and Work UI. Cover stale edits, code changes after approval, open questions, failed delivery, lost responses and verified resolution. Implement the remaining go-ahead routes, exact agent exemptions, change requests and protection page. Never retry a delivery with an unknown outcome until reconciled.
+- [ ] **13 · Reliability.** Complete [all 24 failure rows and the safety checks](testing.md). Record failures individually. Verify offline stop behavior, correct child identity when processes are shared, the service restart loop and every change route's origin and token checks. Finish the operator guide after live behavior is known.
+- [ ] **R2 follow-up.** Prompt delivery currently requires the agent to collect it. Validate this workflow against the product requirement. Verify genuine branch changes, worktrees, stale results, retry limits and the behavior of agent sessions sharing a parent. Validate coverage of all Work views and the last 100 activity matches and 2,000 comparison lines. Usage depends on the agent reporting counts.
+
+### Testing partner
+
+- [ ] **Foundation and R1.** Record macOS, tool and agent versions. Recheck Ghostty against the planned 1.4 minimum. The earlier probe recorded 1.3.1. Use disposable settings copies to test setup, a second setup and byte-exact undo. Verify that an agent cannot log in or approve. Replay captured, redacted events and classify 40 labelled questions. Test real compaction, notification delivery, background attach and ambiguous tabs. Persistent signing remains a user decision.
+- [ ] **R3 launch.** Read [the configuration example](architecture.md#13-starting-a-session-from-the-page). Test one approved personal folder and preset at a time. Confirm that the new terminal has the intended profile before using a paid account. Test Terminal and Ghostty separately with Claude Code and Codex. Check apostrophes, spaces, Unicode and a multiline prompt. Expect one fresh window and one matching card. A 202 response means the terminal request was accepted. If the hook is missing, expect an unconfirmed launch after 60 seconds. Inspect the window before retrying.
+- [ ] **R3 observer.** Follow [OpenCode setup and limitations](hooks.md#opencode-observer). Confirm its process name, actual event shapes, ticket and state transitions. Check that other folders and unknown events are ignored and that no prompt, transcript, approval or launch control becomes available to the observer.
+- [ ] **R2 live ticket.** Repeat the [twelve ABC-123 steps](results.md) from multiple isolated terminals. Check distinct claims, single QA handoff, stale findings, one edited approval and one verified receipt. Kill a worker and verify takeover. Close the lid for 35 minutes, then check the same leases and run time. Test a stop on every active worker. Use fake destinations unless the owner separately authorizes a live one.
+- [ ] **Release evidence.** Measure service and database memory over a working day against the 150 MB and 300 MB targets. Track one week of missed sessions, missed waits and unapproved releases. The last count must be zero. Compare backup and restored data. Verify network destinations and masking across the database, logs, notifications and backup.
+
+## Record changes and new requests
+
+For each check, add a dated entry to [results](results.md) with commit, environment, test row or feature ID, fixture or live mode, expected outcome, observed outcome, redacted evidence and follow-up. Update [progress](progress.md) and the matching box in [plan](plan.md). Keep failures and untested paths visible. Do not attach credentials, private transcripts or personal profile files.
+
+For new features, agree on the PRD behavior and acceptance test first. Check [decisions](decisions.md), [architecture](architecture.md), [API](api.md) and [database](database.md) for affected interfaces. Add a failing test, implement the smallest complete change and rerun the related suites. Keep release blockers and optional requests separate. Follow the repository's review and publication instructions for new work.
