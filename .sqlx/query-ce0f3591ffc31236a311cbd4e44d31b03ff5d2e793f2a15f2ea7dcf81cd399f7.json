@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO agentdb.events(event_key,agent_id,type,payload,occurred_at) VALUES(gen_random_uuid(),$1::text::uuid,'request.'||$2,$3,now())",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Jsonb"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "ce0f3591ffc31236a311cbd4e44d31b03ff5d2e793f2a15f2ea7dcf81cd399f7"
+}

@@ -1,0 +1,21 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT jsonb_build_object('id',id,'session',external_id,'brand',brand,'kind',kind,'pid',pid,'birth',(extract(epoch from pid_started_at)*1000000)::bigint,'tty',tty,'term',terminal_app,'cwd',cwd,'background',background_id) AS \"v!\" FROM agentdb.sessions WHERE ended_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "v!",
+        "type_info": "Jsonb",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "b6fd7a25a4f6e16792b4a98617d7abd170cfe9cd789caff8e57a00af8e08ef7c"
+}

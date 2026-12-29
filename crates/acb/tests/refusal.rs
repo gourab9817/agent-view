@@ -1,0 +1,24 @@
+// The human login command must stop before opening a socket or browser for either agent.
+#[test]
+fn agent_login_is_refused() {
+    for var in ["CODEX_THREAD_ID", "CLAUDECODE"] {
+        let output = std::process::Command::new(env!("CARGO_BIN_EXE_acb"))
+            .arg("open")
+            .env(var, "test")
+            .env("ACB_HOME", std::env::temp_dir())
+            .output()
+            .unwrap();
+        assert!(!output.status.success());
+        assert!(String::from_utf8_lossy(&output.stderr).contains("separate human terminal"));
+    }
+}
+
+#[test]
+fn service_refuses_relative_data_directory() {
+    let output = std::process::Command::new(env!("CARGO_BIN_EXE_acb"))
+        .args(["serve"])
+        .env("ACB_HOME", "relative")
+        .output()
+        .unwrap();
+    assert!(!output.status.success());
+}

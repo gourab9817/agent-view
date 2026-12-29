@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT jsonb_build_object('id',e.id,'at',e.occurred_at,'type',e.type,'detail',e.payload) AS \"v!\"\n FROM agentdb.events e JOIN agentdb.agents a ON a.id=e.agent_id WHERE a.short_no=$1 AND e.id<$2 ORDER BY e.id DESC LIMIT 100",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "v!",
+        "type_info": "Jsonb",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "de2efd6142bb7c4b255ccae142790bf9793ace8c87118ed625b9b887b77f40a4"
+}

@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE agentdb.agents SET seen_at=now() WHERE short_no=$1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "f20c87f23cc8f93933c6d8b483a31c8d8caef77a6fc9197507b35a1da4856d4f"
+}

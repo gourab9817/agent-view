@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT to_jsonb(v)||jsonb_build_object('name','A'||a.short_no||'.v'||v.version_no) AS \"v!\"\n FROM agentdb.context_versions v JOIN agentdb.agents a ON a.id=v.agent_id WHERE a.short_no=$1 ORDER BY version_no DESC",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "v!",
+        "type_info": "Jsonb",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "9507d27e139956d6513db76d1c2963b341e107f191e06eacb5b6917be0dc956a"
+}

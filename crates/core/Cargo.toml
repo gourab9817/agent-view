@@ -7,3 +7,9 @@ rust-version.workspace = true
 
 [lints]
 workspace = true
+
+[dependencies]
+serde_json.workspace = true
+regex-lite.workspace = true
+uuid = { workspace = true, features = ["v4"] }
+libc.workspace = true

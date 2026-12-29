@@ -138,3 +138,17 @@ The example settings have no fail-closed guarantee for missing shell hooks. The 
 ## 22. Disposable PostgreSQL tests
 
 Use a temporary project-local bind mount for a 30-client benchmark. A full Rancher Desktop restart preserved the marker. The application can keep its planned 16-connection pool. Re-read the mapped port whenever the test database restarts.
+
+## 23. Ship observe and answer code with unverified controls disabled
+
+The hook observes only after its real parent process is verified. Permission hold defaults to zero, terminal and background control are off, and checkout remains explicitly untested. The board calls capabilities untested until a local configuration opts in. Synthetic tests cover the flow, but the live agent versions and exact hook timing have not been proved. Enable a capability only after its isolated live check.
+
+## 24. Store private transcript versions under the board data directory
+
+Transcript reads require a configured absolute root and a canonical path inside it. Setup supplies profile-specific transcript roots for later manual activation. Until setup and live profiles are verified, the private board data directory is the default root. Missing or partial compaction input creates an incomplete snapshot marker and is retried from the last safe byte offset.
+
+## 25. Reuse locked dependencies and keep R2 local
+
+Use the approved direct dependency on futures-util 0.3.34 for the Axum event stream and the workspace SHA-256 implementation for Git versions. Hash HEAD, index entries and working changes locally. Store the version identifier without copying file contents. Use configurable role handoffs. The example uses code to QA because no personal handoff description was supplied.
+
+Use a process-verified Unix socket for cooperative agent commands. Only the page can approve a draft. A release and its external receipt are separate records so a lost response cannot silently cause a second release. Remote integrations and terminal injection stay off during simulations.

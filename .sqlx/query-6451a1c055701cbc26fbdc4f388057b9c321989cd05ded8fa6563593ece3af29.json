@@ -1,0 +1,21 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT jsonb_build_object('no',a.short_no,'pid',s.pid,'birth',(extract(epoch FROM s.pid_started_at)*1000000)::bigint,'brand',s.brand,'cwd',s.cwd,'root',r.path,'branch',s.branch,'ticket',s.ticket_id) AS \"row!\"\n        FROM agentdb.sessions s JOIN agentdb.agents a ON a.session_id=s.id LEFT JOIN agentdb.repositories r ON r.id=s.repository_id\n        WHERE a.parent_agent_id IS NULL AND s.ended_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "row!",
+        "type_info": "Jsonb",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "6451a1c055701cbc26fbdc4f388057b9c321989cd05ded8fa6563593ece3af29"
+}

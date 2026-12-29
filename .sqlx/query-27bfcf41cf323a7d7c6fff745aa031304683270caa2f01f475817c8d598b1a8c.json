@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE agentdb.requests r SET notified_at=now() FROM agentdb.agents a JOIN agentdb.sessions s ON s.id=a.session_id\n WHERE r.agent_id=a.id AND r.outcome IS NULL AND r.notified_at IS NULL AND r.asked_at<=now()-make_interval(secs=>$1::int)\n RETURNING jsonb_build_object('agent',a.short_no,'cwd',s.cwd,'detail',r.detail) AS \"v!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "v!",
+        "type_info": "Jsonb",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int4"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "27bfcf41cf323a7d7c6fff745aa031304683270caa2f01f475817c8d598b1a8c"
+}

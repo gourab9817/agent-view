@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE agentdb.requests SET outcome='expired',answered_at=now(),answered_in='terminal' WHERE outcome IS NULL AND due_at IS NOT NULL AND ($1 OR due_at<=now())",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Bool"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "d31a2474d072b5c004e8ce0034002abcd8a05bceca560be74d18bd29a2d4c345"
+}

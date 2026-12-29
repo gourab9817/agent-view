@@ -6,19 +6,106 @@ use std::process::ExitCode;
 #[folder = "../../web/dist/"]
 struct Page;
 
-fn main() -> ExitCode {
-    if !std::env::args_os().skip(1).eq(["version"]) {
-        eprintln!("Usage: acb version");
-        return ExitCode::from(2);
+mod api;
+mod broker;
+mod context;
+mod control;
+mod database;
+mod intake;
+mod service;
+mod setup;
+#[cfg(test)]
+mod simulation;
+mod work;
+use acb_core::{Result, home, macos};
+use std::{
+    env,
+    io::{Read, Write},
+    os::unix::net::UnixStream,
+    path::Path,
+    process::Command,
+};
+fn open(dir: &Path) -> Result<()> {
+    if !macos::human_cli(std::process::id() as i32)
+        || env::var_os("CODEX_THREAD_ID").is_some()
+        || env::var_os("CLAUDECODE").is_some()
+    {
+        return Err("Open from a separate human terminal".into());
     }
-    if Page::get("index.html").is_none() {
-        eprintln!("Missing board assets. Run make build.");
-        return ExitCode::FAILURE;
+    let mut socket = UnixStream::connect(dir.join("run/acb.sock"))?;
+    socket.set_read_timeout(Some(std::time::Duration::from_secs(5)))?;
+    socket.write_all(b"POST /open HTTP/1.1\r\nContent-Length: 2\r\n\r\n{}")?;
+    let mut reply = String::new();
+    socket.take(4096).read_to_string(&mut reply)?;
+    let data: serde_json::Value =
+        serde_json::from_str(reply.split_once("\r\n\r\n").ok_or("Login refused")?.1)?;
+    let port = data["port"].as_u64().ok_or("Bad port")?;
+    let code = data["code"].as_str().ok_or("Missing code")?;
+    if !Command::new("/usr/bin/open")
+        .arg(format!("http://127.0.0.1:{port}/#login={code}"))
+        .status()?
+        .success()
+    {
+        return Err("Browser launch failed".into());
     }
-    println!("acb {}", env!("CARGO_PKG_VERSION"));
-    ExitCode::SUCCESS
+    Ok(())
 }
-
+#[tokio::main]
+async fn main() -> ExitCode {
+    let cmd = env::args().nth(1).unwrap_or_default();
+    if matches!(
+        cmd.as_str(),
+        "status"
+            | "task"
+            | "criterion"
+            | "result"
+            | "message"
+            | "context"
+            | "draft"
+            | "prompt"
+            | "view"
+    ) {
+        return work::cli(&env::args().skip(1).collect::<Vec<_>>());
+    }
+    let result = run(&cmd).await;
+    match result {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(e) => {
+            eprintln!("acb {cmd}: {e}");
+            ExitCode::FAILURE
+        }
+    }
+}
+async fn run(cmd: &str) -> Result<()> {
+    let home = home()?;
+    match cmd {
+        "up" => database::up(&home).await,
+        "down" => database::down(&home),
+        "backup" => database::backup(&home, false),
+        "serve" => service::serve(home).await,
+        "setup" | "undo" => setup::change(&home, cmd == "undo"),
+        "open" => open(&home),
+        "doctor" => {
+            let ready = match database::store(&home) {
+                Ok(db) => db.ready().await,
+                Err(_) => false,
+            };
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&setup::health(&home, ready))?
+            );
+            Ok(())
+        }
+        "version" => {
+            if Page::get("index.html").is_none() {
+                return Err("Missing board assets. Run make build.".into());
+            }
+            println!("acb {}", env!("CARGO_PKG_VERSION"));
+            Ok(())
+        }
+        _ => Err("Usage: acb version|up|down|backup|serve|setup|undo|doctor|open".into()),
+    }
+}
 #[cfg(test)]
 mod tests {
     use super::Page;

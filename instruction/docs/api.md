@@ -8,7 +8,7 @@ Three doors into `acb serve`. Each has its own rules.
 | Agent socket (R2) | Same socket, `/v1/agent/*` | `acb task`, `result`, `message`, `context`, `status` | No |
 | Page | `http://127.0.0.1:7420` | You, after `acb open` | Yes |
 
-All bodies are JSON. Every reply carries `"v": 1`. Fields may be added within version 1, never renamed or removed.
+All bodies are JSON. Every reply carries `"v": 1`. Fields may be added within version 1, never renamed or removed. Hold, terminal, background and checkout capabilities report `yes`, `no` or `untested`. With the default zero-second answer hold, permission requests return to the terminal and the board cannot answer.
 
 ## Errors
 
@@ -40,7 +40,7 @@ The service reads the process number from the socket itself. `wait` is `none`, `
 
 ## Page API
 
-Login: `acb open` creates a one-time code that works once within 30 seconds, and opens the page with it. The page gets a cookie and a change token. Every request that changes something sends the token in `X-Acb-Token`.
+Login: `acb open` creates a one-time code that works once within 30 seconds, and opens the page with it. The page gets a cookie and a change token. Login codes expire after 30 seconds and work once. Every request that changes something sends the token in `X-Acb-Token`.
 
 | Step | Method and path | Purpose |
 | --- | --- | --- |
@@ -112,3 +112,41 @@ The service finds the caller from its process, so agents never pass an identity.
 - Exit codes: `0` worked, `1` refused with a reason, `2` wrong use, `3` service not running.
 
 Token counts are estimated as characters divided by four, because counting exactly would need a model's own counter.
+
+## R2 local implementation
+
+The Work panel at `/tasks` uses the authenticated page API. Read `GET /v1/work` with optional `q`, `since`, `left` and `right`. The last two take references like `A41.v3`. The GET aliases `/v1/tasks`, `/v1/tickets`, `/v1/chains`, `/v1/search` and `/v1/catch-up` return the same projection. The activity window contains the latest 100 matches. Comparison shows up to 2,000 lines. Usage includes only data agents report.
+
+Send JSON to `POST /v1/work/{operation}` with the page login, same-origin headers and change token.
+
+| Operation | Fields |
+| --- | --- |
+| criterion.add, ticket.accept | ticket, plus body for the new criterion |
+| task.add | ticket, title, role. Optional instructions, criterion, chain, priority, attempts, waits (task IDs), needs and produces (field names) |
+| task.resume | id of a parked task |
+| chain.add, chain.stop | ticket and optional steps, minutes and agents on creation. An id stops one run, an empty object stops all runs |
+| handoff.add | ticket, from, to, enabled |
+| prompt.send | id of the receiving agent and body. Refused with an outstanding request |
+| rule.add, rule.delete | agent id, action such as `shell:npm test`, decision allow or deny. Delete by rule id |
+| draft.edit, draft.approve, draft.discard | id and displayed fingerprint. Editing also takes body |
+| draft.resolve | id of an uncertain publication and verified state published or failed |
+
+The local CLI uses `POST /v1/agent/work` on the Unix socket. The service matches peer ancestry, process start, brand and a unique open root session. A child sharing that process cannot claim a separate identity. See [the short skill](agent-skill.md). Additional examples follow.
+
+```sh
+acb criterion add "The API rejects expired sessions"
+acb task add --title "Verify expiry" --role qa --waits 1,2 --needs tests --produces verdict,tests
+acb result add --criterion 3 --summary "Expiry tests passed" --tests expiry --verdict pass
+acb message list
+acb prompt take
+acb view search --find expiry
+acb view compare --left A1.v1 --right A1.v2
+acb view catch-up --since 2026-12-28
+acb context get A1.v2 --find expiry --max-tokens 500
+```
+
+Other views include queue, criteria, results, runs, drafts, rules, handoffs, tickets, usage, versions and conflicts. Reads are ticket-scoped. Drafts and rules are further restricted to the caller. A prompt stays queued for the addressed agent to collect. No terminal keystrokes are injected. Exact Bash rules only run while board answering is enabled and connected.
+
+For cooperative review, submit `acb draft add --action github.pr_comment --destination "PR 9" --body "Proposed text"`. Use `acb draft list` to check the current fingerprint. After human approval, `acb draft publish D1 --fingerprint PRINT` releases the reviewed payload once to its author. The caller delivers it and records `acb draft receipt 1 --link URL` using the publication ID. This API makes no external post. A missing receipt becomes unknown after two minutes. Check the destination before resolving it.
+
+Old context defaults to a conservative 500 serialized bytes, with an explicit higher budget available. Other read limits approximate four UTF-8 bytes per token. One-shot reads and releases preserve the full payload. Do not use the board as an automatic checkout barrier until R1c interception has been verified.

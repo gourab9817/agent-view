@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE agentdb.sessions SET ticket_id=agentdb.ticket_for($2),ticket_manual=true WHERE id=$1::text::uuid",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "a535f878139cf8fec84c4bf33dd33232877356817c8ffc6de056e4160d30d1dd"
+}

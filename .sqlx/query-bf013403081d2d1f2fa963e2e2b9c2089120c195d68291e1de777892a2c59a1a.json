@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE agentdb.agents SET execution=(CASE WHEN $2='dismissed' THEN 'finished' ELSE 'working' END)::agentdb.execution_state,execution_since=now() WHERE id=$1::text::uuid AND execution='waiting'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "bf013403081d2d1f2fa963e2e2b9c2089120c195d68291e1de777892a2c59a1a"
+}

@@ -37,3 +37,8 @@ sha2 = "=0.11.3"
 uuid = "=1.30.0"
 time = "=0.3.55"
 libc = "=0.2.192"
+futures-util = "=0.3.34"
+acb-core = { path = "crates/core" }
+acb-store = { path = "crates/store" }
+acb-adapters = { path = "crates/adapters" }
+acb-testkit = { path = "crates/testkit" }

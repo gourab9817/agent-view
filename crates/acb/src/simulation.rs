@@ -1,0 +1,315 @@
+// Disposable PostgreSQL only. Enter after peer verification, with an in-process fake hook.
+use crate::{
+    api, intake,
+    service::{Service, Shared},
+};
+use acb_core::{Clock, RealClock};
+use axum::{
+    Json,
+    extract::{Path, State},
+};
+use serde_json::{Value, json};
+use tokio::{
+    io::AsyncReadExt,
+    net::UnixStream,
+    time::{Duration, timeout},
+};
+use uuid::Uuid;
+
+fn event(s: &Shared, brand: &str, kind: &str) -> Value {
+    let mut raw = acb_testkit::fake_event(brand, kind);
+    raw["input"]["cwd"] = json!(s.home);
+    raw["at"] = json!(RealClock.now_ms());
+    raw["event_key"] = json!(Uuid::new_v4().to_string());
+    raw["pid"] = json!(std::process::id());
+    raw["birth"] = json!(1700000000000000i64);
+    raw
+}
+async fn record(s: &Shared, raw: &Value) -> Value {
+    s.store
+        .record(&acb_adapters::adapt(raw).unwrap())
+        .await
+        .unwrap()
+}
+async fn permission(s: &Shared, brand: &str, choice: &str) {
+    let (mut client, server) = UnixStream::pair().unwrap();
+    let mut input = event(s, brand, "PermissionRequest");
+    input["input"]["tool_name"] = json!("Bash");
+    input["input"]["tool_input"] = json!({"command":"echo test"});
+    let mut rx = s.activity.subscribe();
+    let task = tokio::spawn(intake::receive(s.clone(), server, input));
+    timeout(Duration::from_secs(3), rx.changed())
+        .await
+        .unwrap()
+        .unwrap();
+    let cards = s.store.cards().await.unwrap();
+    let card = cards
+        .iter()
+        .find(|c| c["brand"] == brand && c["request"].is_object())
+        .unwrap();
+    let id = card["request"]["id"].as_i64().unwrap();
+    assert_eq!(card["column"], "waiting_for_response");
+    assert!(s.broker.lock().await.active(id));
+    assert!(s.store.notifications(30).await.unwrap().is_empty());
+    // The container clock may trail the host clock that stamped the event.
+    let due = timeout(Duration::from_secs(3), async {
+        loop {
+            let rows = s.store.notifications(0).await.unwrap();
+            if !rows.is_empty() {
+                break rows;
+            }
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+    })
+    .await
+    .unwrap();
+    assert_eq!(due.len(), 1);
+    assert!(s.store.notifications(0).await.unwrap().is_empty());
+    let submit = || {
+        api::answer(
+            State(s.clone()),
+            Path(id),
+            Json(
+                json!({"answer":if choice=="deny"{"deny"}else{"allow"},"message":"Use a new branch"}),
+            ),
+        )
+    };
+    match choice {
+        "terminal" => {
+            record(s, &event(s, brand, "PostToolUse")).await;
+            s.broker.lock().await.cancel(id);
+        }
+        "expired" => {
+            assert!(s.store.expire(true).await.unwrap());
+            s.broker.lock().await.cancel(id);
+        }
+        _ => assert_eq!(submit().await.status(), 200),
+    }
+    task.await.unwrap().unwrap();
+    let mut text = String::new();
+    client.read_to_string(&mut text).await.unwrap();
+    let response: Value = serde_json::from_str(text.split_once("\r\n\r\n").unwrap().1).unwrap();
+    assert_eq!(
+        response["decision"],
+        if matches!(choice, "allow" | "deny") {
+            choice
+        } else {
+            "none"
+        }
+    );
+    if choice == "deny" {
+        assert_eq!(response["message"], "Use a new branch");
+    }
+    assert_eq!(submit().await.status(), 409);
+}
+
+#[tokio::test]
+#[ignore = "run only from tests/storage.mjs with a disposable database"]
+async fn local_round_trip() {
+    let home = acb_core::home().unwrap();
+    assert!(home.join("simulation-only").is_file());
+    let s = Service::new(home).unwrap();
+    s.config.write().await["answers"]["hold_seconds"] = json!(20);
+    for brand in ["claude_code", "codex"] {
+        let mut start = event(&s, brand, "SessionStart");
+        start["branch"] = json!("ABC-123-trial");
+        let root = record(&s, &start).await["no"].as_i64().unwrap();
+        assert_eq!(record(&s, &start).await, json!({}));
+        let mut impostor = event(&s, brand, "SessionStart");
+        impostor["pid"] = json!(9);
+        assert_eq!(record(&s, &impostor).await["refused"], true);
+        let command = json!({"op":"status","data":{"agent":999}});
+        let pid = std::process::id() as i32;
+        let status = crate::work::agent(&s, pid, 1700000000000000, brand, &command)
+            .await
+            .unwrap();
+        assert_eq!(status["agent"], format!("A{root}"));
+        assert!(
+            crate::work::agent(&s, pid, 0, brand, &command)
+                .await
+                .unwrap()["error"]
+                .is_object()
+        );
+        assert!(
+            crate::work::agent(
+                &s,
+                pid,
+                1700000000000000,
+                brand,
+                &json!({"op":"draft.approve","data":{}})
+            )
+            .await
+            .unwrap()["error"]
+                .is_object()
+        );
+        for id in ["reviewer", "tester"] {
+            let mut child = event(&s, brand, "SubagentStart");
+            child["input"]["agent_id"] = json!(id);
+            child["input"]["agent_type"] = json!(id);
+            record(&s, &child).await;
+        }
+        let cards = s.store.cards().await.unwrap();
+        assert_eq!(
+            cards
+                .iter()
+                .filter(|c| c["parent"] == format!("A{root}"))
+                .count(),
+            2
+        );
+        for choice in ["deny", "allow", "terminal", "expired"] {
+            permission(&s, brand, choice).await
+        }
+        let mut q = event(&s, brand, "Stop");
+        q["input"]["last_assistant_message"] = json!("Which option should I use?");
+        let rid = record(&s, &q).await["request"].as_i64().unwrap();
+        assert!(
+            s.store
+                .answer(rid, "dismissed", &json!({"where":"board"}))
+                .await
+                .unwrap()
+        );
+        assert!(!s.store.answer(rid, "allowed", &json!({})).await.unwrap());
+        let mut compact = event(&s, brand, "PreCompact");
+        let dir = s.home.join(if brand == "codex" {
+            "codex-transcripts"
+        } else {
+            "claude-transcripts"
+        });
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("session.jsonl");
+        std::fs::write(
+            &path,
+            "{\"type\":\"assistant\",\"text\":\"token=syntheticsecret\"}\n",
+        )
+        .unwrap();
+        compact["input"]["transcript_path"] = json!(path);
+        let (_reader, server) = UnixStream::pair().unwrap();
+        intake::receive(s.clone(), server, compact).await.unwrap();
+        let versions = s.store.versions(root).await.unwrap();
+        assert_eq!(versions[0]["name"], format!("A{root}.v1"));
+        assert_eq!(versions[0]["complete"], true);
+        let refs = crate::work::agent(
+            &s,
+            pid,
+            1700000000000000,
+            brand,
+            &json!({"op":"view.versions","data":{}}),
+        )
+        .await
+        .unwrap();
+        assert!(
+            refs["versions"]
+                .as_array()
+                .unwrap()
+                .contains(&versions[0]["name"])
+        );
+        let history = crate::work::agent(
+            &s,
+            pid,
+            1700000000000000,
+            brand,
+            &json!({"op":"context.get","data":{"id":root,"number":1}}),
+        )
+        .await
+        .unwrap();
+        assert!(history["text"].is_string() && history.to_string().len() <= 500);
+        let timeline = s.store.events(root, i64::MAX).await.unwrap();
+        for action in [
+            "request.allowed",
+            "request.denied",
+            "request.answered",
+            "request.expired",
+            "request.dismissed",
+        ] {
+            assert!(timeline.iter().any(|e| e["type"] == action), "{action}");
+        }
+    }
+    http_round_trip(&s).await;
+}
+
+// Drive the real HTTP parser and login middleware without opening a browser.
+async fn http(port: u16, method: &str, path: &str, headers: &str, body: &str) -> String {
+    use tokio::io::AsyncWriteExt;
+    let mut stream = tokio::net::TcpStream::connect((std::net::Ipv4Addr::LOCALHOST, port))
+        .await
+        .unwrap();
+    let req = format!(
+        "{method} /v1/{path} HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nOrigin: http://127.0.0.1:{port}\r\n{headers}Content-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+        body.len()
+    );
+    stream.write_all(req.as_bytes()).await.unwrap();
+    let mut response = String::new();
+    timeout(Duration::from_secs(5), stream.read_to_string(&mut response))
+        .await
+        .unwrap()
+        .unwrap();
+    response
+}
+async fn http_round_trip(s: &Shared) {
+    let task = tokio::spawn(api::listen(s.clone()));
+    for _ in 0..100 {
+        if tokio::net::TcpStream::connect((std::net::Ipv4Addr::LOCALHOST, s.port))
+            .await
+            .is_ok()
+        {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(10)).await
+    }
+    let code = s.auth.lock().await.issue();
+    let body = json!({"code":code}).to_string();
+    let login = http(s.port, "POST", "login", "", &body).await;
+    assert!(login.starts_with("HTTP/1.1 200"));
+    assert!(
+        http(s.port, "POST", "login", "", &body)
+            .await
+            .starts_with("HTTP/1.1 401")
+    );
+    let cookie = login
+        .lines()
+        .find_map(|l| l.strip_prefix("set-cookie: "))
+        .unwrap();
+    assert!(cookie.contains("HttpOnly") && cookie.contains("SameSite=Strict"));
+    let header = format!("Cookie: {}\r\n", cookie.split(';').next().unwrap());
+    let board = http(s.port, "GET", "board", &header, "").await;
+    assert!(board.starts_with("HTTP/1.1 200"));
+    let data: Value = serde_json::from_str(board.split_once("\r\n\r\n").unwrap().1).unwrap();
+    let first = &data["cards"][0];
+    assert!(first["can"]["answer"].is_string());
+    let seen = format!("agents/{}/seen", first["no"]);
+    assert!(
+        http(s.port, "POST", &seen, &header, "{}")
+            .await
+            .starts_with("HTTP/1.1 403")
+    );
+    let token = data["token"].as_str().unwrap();
+    let header = format!("{header}X-Acb-Token: {token}\r\n");
+    assert!(
+        http(s.port, "POST", &seen, &header, "{}")
+            .await
+            .starts_with("HTTP/1.1 200")
+    );
+    let created = http(
+        s.port,
+        "POST",
+        "work/task.add",
+        &header,
+        r#"{"ticket":"ABC-123","role":"qa","title":"Smoke"}"#,
+    )
+    .await;
+    assert!(created.starts_with("HTTP/1.1 200"));
+    let board = http(s.port, "GET", "tasks", &header, "").await;
+    assert!(board.starts_with("HTTP/1.1 200") && board.contains("Smoke"));
+    let settings = json!({"excluded":[s.home],"notify":{"after_seconds":30}}).to_string();
+    assert!(
+        http(s.port, "PUT", "settings", &header, &settings)
+            .await
+            .starts_with("HTTP/1.1 200")
+    );
+    assert!(
+        http(s.port, "POST", &seen, &header, "{}")
+            .await
+            .starts_with("HTTP/1.1 404")
+    );
+    task.abort();
+}

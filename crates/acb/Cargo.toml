@@ -9,22 +9,25 @@ rust-version.workspace = true
 workspace = true
 
 [dependencies]
+acb-core.workspace = true
+acb-store.workspace = true
+acb-adapters.workspace = true
 rust-embed = { workspace = true, features = ["debug-embed"] }
-
-# Lock the approved service dependencies without linking unused code in step 0.
-tokio = { workspace = true, optional = true }
-axum = { workspace = true, optional = true }
+tokio = { workspace = true, features = ["full"] }
+axum.workspace = true
+futures-util.workspace = true
+serde_json.workspace = true
+toml.workspace = true
+toml_edit.workspace = true
+uuid = { workspace = true, features = ["v4"] }
+regex-lite.workspace = true
 serde = { workspace = true, optional = true }
-serde_json = { workspace = true, optional = true }
-regex-lite = { workspace = true, optional = true }
-toml = { workspace = true, optional = true }
-toml_edit = { workspace = true, optional = true }
 clap = { workspace = true, optional = true }
 tracing = { workspace = true, optional = true }
 tracing-subscriber = { workspace = true, optional = true }
 tracing-appender = { workspace = true, optional = true }
 notify = { workspace = true, optional = true }
-sha2 = { workspace = true, optional = true }
-uuid = { workspace = true, optional = true }
+sha2.workspace = true
 time = { workspace = true, optional = true }
-libc = { workspace = true, optional = true }
+[dev-dependencies]
+acb-testkit.workspace = true

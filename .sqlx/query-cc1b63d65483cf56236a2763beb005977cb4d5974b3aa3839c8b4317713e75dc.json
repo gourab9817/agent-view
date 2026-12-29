@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE agentdb.agents SET execution='disconnected',execution_since=now(),stalled_reason='Process exited' WHERE session_id=$1::text::uuid AND execution NOT IN ('finished','failed','stopped')",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "cc1b63d65483cf56236a2763beb005977cb4d5974b3aa3839c8b4317713e75dc"
+}

@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT agentdb.record_sleep(to_timestamp($1),to_timestamp($2))",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "record_sleep",
+        "type_info": "Int4",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Float8",
+        "Float8"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "891971b9a06363ad0b01e7d35333b1931d56c6f968feb90814492544a92bc1d9"
+}
