@@ -228,7 +228,7 @@ If a step grows too large, split it and keep the "Done when" list.
 
 ### Step 11. Hold a draft
 
-- [ ] Not complete. A first adapter matcher was started, but it is not connected to the hook, does not create a draft, and has no sample tests. Continue from `crates/adapters/src/lib.rs::checkout_action` and verify or replace it before relying on it.
+- [ ] Partial. The shared matcher, automatic drafts, Git status and fingerprint, offline refusal, database restart and all 17 samples passed locally. Live tool names, CLI behavior and Mac reboot remain unverified. See [checkout limits](hooks.md#hold-a-checkout-action-pretooluse-both-agents).
 
 **Covers:** F17, F18, F20, F22
 
@@ -246,7 +246,7 @@ If a step grows too large, split it and keep the "Done when" list.
 
 ### Step 12. Approve, publish and protect
 
-- [ ] Partial. Cooperative drafts support revision, fingerprinted approval, single release and receipts. Automatic interception, go-ahead delivery, exemptions and protection reporting remain open.
+- [ ] Partial. Cooperative drafts support revision, fingerprinted approval, single release and receipts. Intercepted actions require manual retry of the identical tool input after approval. Automatic go-ahead delivery, exemptions, change requests, protection reporting and live receipt validation remain open.
 
 **Covers:** F19, F54, F55, F56, F57, F65, F67
 
@@ -265,7 +265,7 @@ If a step grows too large, split it and keep the "Done when" list.
 
 ### Step 13. Make R1 solid
 
-- [ ] Partial. Local failure and restore simulations pass. The complete failure matrix, memory measurements and a week of use remain outstanding.
+- [ ] Partial. Local failure and restore simulations pass. The [report](operations.md) samples service and database memory. The full failure matrix, working day and week of use remain outstanding.
 
 **Covers:** N1, N2, N3, N5, all R1 rows in `testing.md`
 

@@ -1,5 +1,6 @@
 //! Shared clock, private files and hook envelope hygiene.
 pub mod brands;
+pub mod checkout;
 use regex_lite::Regex;
 use serde_json::Value;
 use std::{

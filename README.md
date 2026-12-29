@@ -8,7 +8,7 @@ The local build includes session monitoring, the answer board and R2 ticket coll
 
 **R3** adds **Start agent** for configured Claude Code agents and Codex profiles, plus [adapter registration](instruction/docs/architecture.md#14-adding-a-terminal-observer). Launch is off by default. See the [launch setup](instruction/docs/architecture.md#13-starting-a-session-from-the-page) and [OpenCode observer instructions](instruction/docs/hooks.md#opencode-observer).
 
-**Simulation status** — R2 and R3 steps 14–22 have local test coverage. Live agent and physical sleep checks remain open. Automatic checkout interception is incomplete. Keep live controls disabled and do not rely on this build to prevent external actions.
+**Simulation status** — R2 and R3 steps 14–22 have local test coverage. Live agent and physical sleep checks remain open. For both full adapters, recognized pre-tool actions now require a matching approval. See [checkout limits](instruction/docs/hooks.md#hold-a-checkout-action-pretooluse-both-agents). Keep live controls disabled and do not rely on this build to prevent external actions.
 
 ## Daily setup
 

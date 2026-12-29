@@ -1,5 +1,9 @@
 # Progress
 
+## 2026-12-30 — R1c interception and local review
+
+Both binaries now share the checkout policy. The hook denies recognized actions offline. The service holds a draft, requires exact approval and records one release on retry. Automatic drafts show the original tool input and Git status when available. The database correlates receipts by actor, tool and call ID. The [results](results.md) and [handoff](handoff.md) separate these checks from live acceptance. This supersedes the 29 December matcher notes. Manual retry, missing-hook detection, supported tool coverage and delivery verification still need attention.
+
 ## 2026-12-30 — Daily setup and recovery
 
 Steps 23–30 now have an [operator guide](operations.md) and local implementation checks. Temporary profiles covered repeat install, rollback and removal. Signed binaries ran against disposable PostgreSQL. The report tracks sampled memory and separate human incident counts. The release archive stays under target. Owner installation, persistent signing, real multi-terminal use, reboot, sleep and elapsed day and week checks remain open.

@@ -44,11 +44,11 @@ Updates only go from server to page. Server-sent events reconnect by themselves 
 
 ## 8. Checkout denies before the time limit
 
-Codex documents that a PreToolUse timeout or error can let the tool run. Waiting until the limit would therefore release a draft. The hook waits 540 of 600 seconds, then says deny.
+Codex documents that a PreToolUse timeout or error can let the tool run. Waiting until the limit would therefore release a draft. Checkout now waits up to three seconds for a local reply. A recognized action defaults to deny until a committed release is returned. The 540-second budget applies to permission requests only.
 
 ## 9. The checkout list is checked inside the hook
 
-If only the service knew the list, a stopped service would mean no protection. The hook keeps its own copy and can deny alone.
+If only the service knew the list, a stopped service would mean no protection. The hook and service embed the same JSON mirror of the TOML policy. A parity test checks both copies. This keeps the synchronous hook within its existing dependency budget. Rebuild both executables when the list changes.
 
 ## 10. React page built into the program
 

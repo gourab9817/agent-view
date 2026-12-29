@@ -1,0 +1,88 @@
+{
+  "version": 1,
+  "action": [
+    {
+      "name": "jira.comment",
+      "decision": "ask",
+      "tool": "(?i)^mcp__.*(jira|atlassian).*comment"
+    },
+    {
+      "name": "jira.status",
+      "decision": "ask",
+      "tool": "(?i)^mcp__.*(jira|atlassian).*transition"
+    },
+    {
+      "name": "confluence.comment",
+      "decision": "ask",
+      "tool": "(?i)^mcp__.*(confluence|atlassian).*(footer|inline).*comment"
+    },
+    {
+      "name": "confluence.page",
+      "decision": "ask",
+      "tool": "(?i)^mcp__.*(confluence|atlassian).*(create|update).*page"
+    },
+    {
+      "name": "slack.message",
+      "decision": "ask",
+      "tool": "(?i)^mcp__.*slack.*(send|post|schedule).*message"
+    },
+    {
+      "name": "email.send",
+      "decision": "ask",
+      "tool": "(?i)^mcp__.*(mail|outlook).*send"
+    },
+    {
+      "name": "github.pr_open",
+      "decision": "ask",
+      "tool": "(?i)^mcp__.*github.*create_pull_request$",
+      "command": "\\bgh\\s+pr\\s+create\\b"
+    },
+    {
+      "name": "github.pr_comment",
+      "decision": "ask",
+      "tool": "(?i)^mcp__.*github.*(issue_comment|review_comment)",
+      "command": "\\bgh\\s+(pr|issue)\\s+comment\\b"
+    },
+    {
+      "name": "github.pr_review",
+      "decision": "ask",
+      "tool": "(?i)^mcp__.*github.*review$",
+      "command": "\\bgh\\s+pr\\s+review\\b"
+    },
+    {
+      "name": "github.pr_merge",
+      "decision": "ask",
+      "tool": "(?i)^mcp__.*github.*merge_pull_request$",
+      "command": "\\bgh\\s+pr\\s+merge\\b"
+    },
+    {
+      "name": "git.commit",
+      "decision": "ask",
+      "command": "\\bgit(\\s+-[cC]\\s+\\S+|\\s+--?[A-Za-z][\\w-]*(=\\S+)?)*\\s+(commit|merge|revert|cherry-pick|am)(\\s|[;&|)]|$)"
+    },
+    {
+      "name": "git.push",
+      "decision": "ask",
+      "tool": "(?i)^mcp__.*github.*(push_files|create_or_update_file|delete_file)$",
+      "command": "\\bgit(\\s+-[cC]\\s+\\S+|\\s+--?[A-Za-z][\\w-]*(=\\S+)?)*\\s+push(\\s|[;&|)]|$)"
+    },
+    {
+      "name": "file.save_outside_project",
+      "decision": "ask",
+      "tool": "^(Write|Edit|NotebookEdit|apply_patch)$",
+      "outside_project": true
+    }
+  ],
+  "catch_all": {
+    "commands": [
+      "\\bcurl\\b.*(atlassian\\.net|hooks\\.slack\\.com|slack\\.com/api|api\\.github\\.com)",
+      "\\bgh\\s+api\\b.*(-X|--method)\\s*(POST|PUT|PATCH|DELETE)"
+    ]
+  },
+  "deny": {
+    "commands": [
+      "\\bacb\\s+(open|setup|undo|down|install|upgrade|rollback|uninstall|boot|record-day)\\b",
+      "agent-db/\\.env\\b"
+    ]
+  }
+}

@@ -19,7 +19,7 @@ interface WorkData {
  usage:{agent:string;input:number;output:number;cached:number}[];
  rules:{id:number;action:string;owner_no:number;decision:string}[];
  results:{id:number;agent:string;ticket:string;verdict:string;summary:string;tests:string[];files_changed:string[];open_questions:string[];outdated_at?:string;code_version?:string;pr_link?:string}[];
- drafts:{id:number;agent:string;action:string;destination:string;fingerprint:string;body:string;state:string;outcome?:string;publication?:number;link?:string}[];
+ drafts:{id:number;hook_tool?:string;agent:string;action:string;destination:string;fingerprint:string;body:string;state:string;outcome?:string;publication?:number;link?:string}[];
  versions:string[];
  comparison:{version:string;seq:number;body:string}[];
  activity:{no:number;kind:string;ticket:string;at:string;body:string}[];
@@ -129,13 +129,14 @@ export function Work({change,cards,disabled}:{change:Change;cards:Card[];disable
  </div>
 }
 
-function Drafts({drafts,change}:{drafts:WorkData["drafts"];change:Change}) {
+export function Drafts({drafts,change}:{drafts:WorkData["drafts"];change:Change}) {
   const act=(op:string,b:object)=>change("work/"+op,b);
   return <>
     {drafts.map(d=><article key={d.id}><h3>D{d.id} · {d.action} · {d.agent}</h3><p>{d.destination} · {d.outcome??d.state}</p>
       <pre>{d.body}</pre>
+      {d.hook_tool&&!d.outcome&&<p>After approval, retry the exact tool call in the same session. Changes need a new review.</p>}
       {d.state==="held"&&<>
-       <form key={d.fingerprint} onSubmit={e=>{const get=values(e);act("draft.edit",{id:d.id,fingerprint:d.fingerprint,body:get("body")})}}><label>Proposed revision<textarea required rows={5} defaultValue={d.body} name="body"/></label><button>Save revision</button></form>
+       {!d.hook_tool&&<form key={d.fingerprint} onSubmit={e=>{const get=values(e);act("draft.edit",{id:d.id,fingerprint:d.fingerprint,body:get("body")})}}><label>Proposed revision<textarea required rows={5} defaultValue={d.body} name="body"/></label><button>Save revision</button></form>}
        <button onClick={()=>act("draft.approve",{id:d.id,fingerprint:d.fingerprint})}>Approve displayed revision</button>
        <button onClick={()=>act("draft.discard",{id:d.id,fingerprint:d.fingerprint})}>Discard</button></>}
       {d.outcome==="unknown"&&["published","failed"].map(state=><button key={state} onClick={()=>act("draft.resolve",{id:d.publication,state})}>Verified {state}</button>)}

@@ -1,5 +1,7 @@
 # Architecture
 
+**Implementation status, 30 December 2026.** Sections below describe the target architecture. The [operator guide](operations.md) covers the implemented login job, maintenance and rollback. Checkout uses `crates/core/src/checkout.rs`, `crates/acb/src/intake.rs` and migration 00011. Approval requires a manual retry. Automatic permission reuse, go-ahead delivery, exemptions and full protection reporting in sections 7 and 7a remain design targets. See [handoff](handoff.md).
+
 Agent Control Board is a Rust service with a tiny Rust hook program, one PostgreSQL container and one browser page, all on your Mac. Claude Code and Codex report to it through hooks. It never contacts a company service.
 
 Read `prd.md` for what the product must do (F and N numbers). This file says how.

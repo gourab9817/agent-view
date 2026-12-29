@@ -98,6 +98,15 @@ pub fn adapt(raw: &Value) -> Result<Value> {
         "SessionStart" => ("session.started", "queued"),
         "UserPromptSubmit" => ("prompt.sent", "working"),
         "PreToolUse" => ("tool.started", "working"),
+        "PostToolUse"
+            if i["tool_response"]["is_error"] == true
+                || i["tool_response"]["success"] == false
+                || i["tool_response"]["exit_code"]
+                    .as_i64()
+                    .is_some_and(|v| v != 0) =>
+        {
+            ("tool.failed", "working")
+        }
         "PostToolUse" => ("tool.finished", "working"),
         "PostToolUseFailure" => ("tool.failed", "working"),
         "PermissionRequest" => ("permission.asked", "waiting"),
@@ -121,14 +130,6 @@ pub fn adapt(raw: &Value) -> Result<Value> {
         "SessionEnd" => ("session.ended", "disconnected"),
         _ => ("unknown", "unknown"),
     };
-    let mut checkout = None;
-    if kind == "PreToolUse" {
-        let tool = i["tool_name"].as_str().unwrap_or("");
-        let command = i["tool_input"]["command"].as_str().unwrap_or("");
-        if let Some(action) = checkout_action(tool, command, cwd) {
-            checkout = Some(action);
-        }
-    }
     let child = if brand == "codex" {
         codex::child(i)
     } else {
@@ -145,8 +146,7 @@ pub fn adapt(raw: &Value) -> Result<Value> {
         _ => None,
     };
     let tool = &i["tool_name"];
-    let mut detail =
-        json!({"tool":tool,"input":i["tool_input"],"message":msg,"reason":i["reason"]});
+    let mut detail = json!({"tool":tool,"tool_use_id":i["tool_use_id"],"input":i["tool_input"],"message":msg,"reason":i["reason"]});
     if kind == "SessionStart" {
         if raw["launch_id"].is_string() && raw["preset"].is_string() {
             detail["launch_id"] = raw["launch_id"].clone();
@@ -216,8 +216,8 @@ pub fn adapt(raw: &Value) -> Result<Value> {
     if kind == "SessionEnd" {
         e["reason"] = json!(i["reason"].as_str().unwrap_or("Session ended"))
     }
-    if let Some(action) = checkout {
-        e["checkout"] = json!(action);
+    if kind == "PreToolUse" {
+        e["checkout"] = json!(acb_core::checkout::actions(i));
     }
     add_metadata(&mut e, raw, cwd, i["prompt"].as_str().unwrap_or(""));
     Ok(e)
@@ -246,34 +246,4 @@ fn add_metadata(e: &mut Value, raw: &Value, cwd: &str, prompt: &str) {
             }
         }
     }
-}
-
-pub fn checkout_action(tool: &str, command: &str, cwd: &str) -> Option<String> {
-    let rules: toml::Value =
-        toml::from_str(include_str!("../../../config/checkout-actions.toml")).ok()?;
-    if rules["deny"]["commands"]
-        .as_array()?
-        .iter()
-        .filter_map(|v| v.as_str())
-        .any(|p| Regex::new(p).is_ok_and(|r| r.is_match(command)))
-    {
-        return Some("denied".into());
-    }
-    if tool == "Bash" {
-        for action in rules["action"]
-            .as_array()?
-            .iter()
-            .filter(|a| a["decision"].as_str() == Some("ask"))
-        {
-            if action
-                .get("command")
-                .and_then(|v| v.as_str())
-                .is_some_and(|p| Regex::new(p).is_ok_and(|r| r.is_match(command)))
-            {
-                return action["name"].as_str().map(str::to_owned);
-            }
-        }
-    }
-    let _ = cwd;
-    None
 }

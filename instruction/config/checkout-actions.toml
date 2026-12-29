@@ -1,6 +1,5 @@
-# The checkout list. The service writes a ready-to-use copy to
-# ~/agent-db/run/checkout.json, so acb-hook can protect these actions even when
-# the service is stopped.
+# The checkout list. Both binaries embed checkout-actions.json. Regenerate
+# the mirror after edits and run the policy parity test before releasing.
 #
 # tool     a regular expression on the tool name the agent reports
 # command  a regular expression on a shell command (tool Bash)
@@ -94,6 +93,6 @@ commands = [
 # Never allowed for an agent, on any setting.
 [deny]
 commands = [
-  '\bacb\s+(open|setup|undo|down)\b',
+  '\bacb\s+(open|setup|undo|down|install|upgrade|rollback|uninstall|boot|record-day)\b',
   'agent-db/\.env\b',
 ]

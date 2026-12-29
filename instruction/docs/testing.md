@@ -8,7 +8,7 @@ A feature is done when its failure rows pass, not when it works once.
 | --- | --- | --- |
 | Rules in the database | `db/tests/run.sh` | Claims, limits, approvals, versions, 30 connections |
 | Rust units | `cargo test` | Adapters, state table, list matching, text questions, masking |
-| Rust with a real database | `cargo test --features db-tests` | Store, spool, broker, checkout |
+| Rust with a real database | `make test-storage` and `make test-work` | Store, spool, broker, checkout |
 | Crash and sleep | `crates/testkit`, on every change | Rows 1 to 24 below, with a fake clock and fake agents |
 | Recorded events | `crates/adapters/testdata` | Real input from each brand and version |
 | Page parts | Vitest | Every card state, keyboard |
@@ -81,3 +81,34 @@ The earlier PostgreSQL 16 run on Linux used 50 connections on 29 December 2026.
 | 200 tries on a run limited to 4 agents | 4 at work |
 | 200 tries to publish one approved draft | 1 publication |
 | 43 further checks, including sleep, stop reasons, task contracts and git approvals | All passed |
+
+## Local evidence for handoff
+
+30 December 2026. These rows track the scope of available evidence. A fixture result does not certify a live agent. Repeat checks using the [handoff](handoff.md) before promotion.
+
+| Row | Current evidence | Remaining check |
+| --- | --- | --- |
+| 1 | Forced service exit and held draft across database restart tested separately | Kill with a pending permission and draft together |
+| 2 | 1,000 event IDs recovered once after outage and fresh restore | Observe the connected outage banner |
+| 3 | Sleep accounting and wake checks in code | Recheck every live card on wake |
+| 4 | Held drafts are persistent | Kill a worker while its draft is held |
+| 5 | Simulated quota event classification | Verify a redacted real error and reason |
+| 6 | Terminal answer wins in the service simulation | Confirm real CLI behavior |
+| 7 | Late answer refused in the service simulation | Confirm terminal fallback time |
+| 8 | Stale explicit edits and changed checkout versions refused | Verify every real input format |
+| 9 | Manually resolved failure needs fresh approval for an intercepted retry | Verify agent failure payloads and error display |
+| 10 | Expired publication became unknown and blocked retry | Verify delayed delivery at a controlled destination |
+| 11 | Fixture version change invalidates results | Repeat on real branches |
+| 12 | Four workers completed 20 distinct tasks | Repeat with real processes |
+| 13 | Circular handoff stopped at the limit | Check user notification |
+| 14 | Ambiguous attachment rejected by unit test | Verify terminal selection without typing |
+| 15 | Unknown events and missing child IDs tested | Review incomplete payload handling per CLI |
+| 16 | Partial transcript cases and simulated compaction exercised | Interrupt a real compaction read |
+| 17 | Simulated sleep preserved lease and run budget | Physical sleep with an active task |
+| 18 | Open request blocks an approved retry | Verify subsequent go-ahead delivery |
+| 19 | Automatic go-ahead typing disabled | Test control characters before enabling |
+| 20 | Background ambiguity logic tested | Verify real attach and idle behavior |
+| 21 | Retry is manual | Implement and test delivery fallbacks |
+| 22 | Git snapshot detects edits, staging and new files. SQL rejects changed versions | Compare reviewed files with the resulting test commit |
+| 23 | Supervisor recorded loader failure while the API remained accessible | Check the UI after three failures |
+| 24 | Simulated mismatched process refused | Verify shared process ancestry with real terminals |

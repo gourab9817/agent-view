@@ -38,3 +38,56 @@ fn version_needs_no_service() {
         concat!("acb-hook ", env!("CARGO_PKG_VERSION"), "\n").as_bytes()
     );
 }
+
+#[test]
+fn listed_actions_deny_without_service_and_ordinary_actions_continue() {
+    use std::{io::Write, process::Stdio};
+    let home = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../target")
+        .canonicalize()
+        .unwrap()
+        .join(uuid::Uuid::new_v4().to_string());
+    std::fs::create_dir(&home).unwrap();
+    for brand in ["codex", "claude_code"] {
+        for (command, deny) in [
+            ("git commit -am x && git push", true),
+            ("gh pr merge 5", true),
+            ("acb open", true),
+            ("git status", false),
+        ] {
+            let input = serde_json::json!({"session_id":"fixture","cwd":home,"hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":command}});
+            let mut child = Command::new(env!("CARGO_BIN_EXE_acb-hook"))
+                .arg(brand)
+                .env("ACB_HOME", &home)
+                .stdin(Stdio::piped())
+                .stdout(Stdio::piped())
+                .spawn()
+                .unwrap();
+            child
+                .stdin
+                .take()
+                .unwrap()
+                .write_all(input.to_string().as_bytes())
+                .unwrap();
+            let out = child.wait_with_output().unwrap();
+            assert!(out.status.success());
+            if deny {
+                let reply: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+                assert_eq!(reply["hookSpecificOutput"]["permissionDecision"], "deny");
+            } else {
+                assert!(out.stdout.is_empty());
+            }
+        }
+    }
+    std::fs::remove_dir_all(home).unwrap();
+}
+
+#[test]
+fn tagged_pre_hook_denies_unreadable_input() {
+    let out = Command::new(env!("CARGO_BIN_EXE_acb-hook"))
+        .args(["codex", "--pre"])
+        .output()
+        .unwrap();
+    let reply: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(reply["hookSpecificOutput"]["permissionDecision"], "deny");
+}

@@ -64,10 +64,20 @@ Print nothing and exit 0 unless a decision is needed.
 ### Hold a checkout action: PreToolUse (both agents)
 
 ```json
-{"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny", "permissionDecisionReason": "Held as draft D12 for checkout. Stop here. Do not post it another way. You will get a go-ahead."}}
+{"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny", "permissionDecisionReason": "Action blocked. Check the board and wait for approval. Do not try another route."}}
 ```
 
-To let an approved draft through, print nothing. Printing `allow` could skip the agent's own permission rules, which are not ours to skip. If the agent then asks its normal permission question for that same action, the broker sees the matching approved draft and allows it once, so you are not asked twice.
+Review the held call on the card or in Work → Drafts. After approval, retry the exact input in the same session. A matched release prints nothing, preserving the agent's own permission checks. The agent may ask again. Automatic go-ahead delivery is pending.
+
+Setup tags PreToolUse commands with `--pre` so unreadable input fails closed. The hook classifies the original input before masking. The service rechecks the masked event and refuses a masked checkout. Offline replay records events only. An offline refusal does not create a live draft. Retry once the service returns.
+
+The two binaries embed `config/checkout-actions.json`. Regenerate it from the reviewed TOML at the project root with Python 3.11 or later, then run the parity test and rebuild both binaries.
+
+```sh
+python3 -c 'import json,tomllib,pathlib; p=pathlib.Path("config/checkout-actions.toml"); p.with_suffix(".json").write_text(json.dumps(tomllib.loads(p.read_text()),indent=2)+"\n")'
+cargo test --locked -p acb-adapters
+make sign
+```
 
 ### Hold a commit or push
 
@@ -75,12 +85,12 @@ The same PreToolUse answer is used. The hook recognises the command with the pat
 
 | Part of the draft | How |
 | --- | --- |
-| Folder and branch | The command's `-C` folder, or `cwd`; `git rev-parse --abbrev-ref HEAD` |
+| Folder and branch | Active directory and verified local branch. Commands selecting another Git folder are denied |
 | Text | The full command, exactly as sent |
 | Code | `git rev-parse HEAD`, plus a SHA-256 of all uncommitted changes, including new files that git does not ignore |
-| Shown on the card | Changed files with line counts; for a push, also the commits not yet on the remote |
+| Shown on the card | Git status and changed paths. Per-file counts and outbound commit ranges are pending |
 
-`git` runs with `--no-optional-locks` and a 3 second limit. If it fails, the action is denied with the reason.
+`git` runs with `--no-optional-locks`. The service budgets 2.4 seconds for the gate. If it fails, the action is denied. The gate checks a snapshot. It cannot prevent a concurrent edit after release.
 
 ### Answer a Claude Code question or plan (R2)
 
@@ -109,15 +119,18 @@ Used to deliver a go-ahead or a next prompt. [The channel is documented](https:/
 
 | Hook | Our setting | Our own limit | When the agent's limit is reached |
 | --- | --- | --- | --- |
-| PreToolUse | 600 s | 540 s, then deny | **Codex lets the tool run.** Claude Code does too, unless `onFailure` is `block` |
+| PreToolUse | 600 s | 3 s socket read, then deny listed calls | **Codex lets the tool run.** Claude Code does too, unless `onFailure` is `block` |
 | PermissionRequest | 600 s | 540 s, then no decision | Normal terminal prompt expected; T1 confirms |
 | PreCompact | 10 s | 5 s | Compaction continues |
 | Codex SessionEnd, Interrupt | 3 s, the most allowed | 1 s | Ignored |
 | Everything else | 5 s | 1 s, then spool | Ignored |
 
-`onFailure: "block"` is set only for `mcp__` tools in Claude Code. On `Bash` it would stop all your work if `acb-hook` were ever missing. So if the hook program is missing, commits and pushes are **not** held; the board shows a red banner.
+`onFailure: "block"` is set only for `mcp__` tools in Claude Code. On `Bash` it would stop all your work if `acb-hook` were ever missing. So if the hook program is missing, commits and pushes are **not** held; the board keeps the capability untested. Comprehensive missing-hook reporting is pending.
 
 ## Known gaps
+
+- Pattern matching covers the configured tool names and command forms. Aliases, indirect commands, shell expansion, unknown tool names and a disabled hook are outside this guarantee. The OpenCode adapter only observes.
+- Post-tool events with a matching ID report a tool outcome. A missing ID or missing event cannot establish delivery. Failure events need verification. A tool can report success even if a remote system did not accept the intended change.
 
 - Codex does not send hosted tools such as web search through these hooks. It calls hooks a guardrail, not a complete boundary.
 - A script the agent writes and runs is seen only as its command line. A script that commits or pushes is not held.

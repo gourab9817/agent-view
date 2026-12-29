@@ -120,6 +120,56 @@ async fn handle(s: Shared, mut stream: UnixStream) -> Result<()> {
     }
     receive(s, stream, raw).await
 }
+// Release only a matching, committed publication. Ordinary tools retain the
+// existing run-stop check. Spool replay has no path to a release decision.
+async fn before_tool(s: &Shared, no: i64, event: &Value) -> Result<Value> {
+    let denied = json!({"v":1,"decision":"deny"});
+    if s.waking().await {
+        return Ok(denied);
+    }
+    let actions = event["checkout"].as_array().ok_or("No policy result")?;
+    if actions.is_empty() {
+        let gate = s.store.work(Some(no), "gate", &json!({})).await?;
+        return Ok(if gate["blocked"] == false {
+            json!({"v":1,"decision":"none"})
+        } else {
+            denied
+        });
+    }
+    let detail = &event["detail"];
+    if actions.iter().any(|v| v == "denied")
+        || detail.to_string().contains("[masked]")
+        || detail["input"].is_null()
+    {
+        return Ok(denied);
+    }
+    let names = actions.iter().filter_map(Value::as_str).collect::<Vec<_>>();
+    let mut body = json!({"tool":detail["tool"],"input":detail["input"]});
+    let mut request = json!({"tool":detail["tool"],"action":names.join(", "),"call":detail["tool_use_id"],
+        "destination":format!("{} · {}",event["cwd"].as_str().unwrap_or(""),event["branch"].as_str().unwrap_or("no branch"))});
+    if names
+        .iter()
+        .any(|name| name.starts_with("git.") || *name == "github.pr_merge")
+    {
+        let (version, files) = crate::work::checkout_snapshot(event).await?;
+        request["version"] = json!(version);
+        body["files"] = json!(files);
+    }
+    request["body"] = json!(serde_json::to_string_pretty(&body)?);
+    mask(&mut request);
+    if request.to_string().contains("[masked]") {
+        return Ok(denied);
+    }
+    let result = s.store.work(Some(no), "hook.checkout", &request).await?;
+    Ok(
+        if result["decision"] == "release" && result["publication"].is_number() {
+            json!({"v":1,"decision":"release"})
+        } else {
+            denied
+        },
+    )
+}
+
 pub(crate) async fn receive(s: Shared, mut stream: UnixStream, mut raw: Value) -> Result<()> {
     let none = json!({"v":1,"decision":"none"});
     if excluded(&s.home, raw["input"]["cwd"].as_str().unwrap_or("")) {
@@ -158,18 +208,15 @@ pub(crate) async fn receive(s: Shared, mut stream: UnixStream, mut raw: Value) -
         return respond(&mut stream, &none).await;
     }
     if pre {
-        let blocked = if let Some(no) = result["no"].as_i64() {
-            let gate = s.store.work(Some(no), "gate", &json!({})).await?;
-            gate["blocked"] == true || s.waking().await
-        } else {
-            true
-        };
+        let mut reply = json!({"v":1,"decision":"deny"});
+        if let Some(no) = result["no"].as_i64()
+            && let Ok(Ok(value)) =
+                timeout(Duration::from_millis(2400), before_tool(&s, no, &event)).await
+        {
+            reply = value;
+        }
         s.changed();
-        return respond(
-            &mut stream,
-            &json!({"v":1,"decision":if blocked{"deny"}else{"none"}}),
-        )
-        .await;
+        return respond(&mut stream, &reply).await;
     }
     if answered
         && hold > 0

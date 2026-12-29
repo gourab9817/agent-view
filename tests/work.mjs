@@ -4,7 +4,7 @@ import {readFileSync,readdirSync} from "node:fs";
 import {execFileSync,execFile} from "node:child_process";
 import {promisify} from "node:util";
 import assert from "node:assert/strict";
-await withDatabase(async({env,sql})=>{
+await withDatabase(async({env,sql,docker,name,ready})=>{
  for(const file of readdirSync("../db/migrations").filter(f=>f.endsWith(".up.sql")).sort())
    sql("BEGIN;\n"+readFileSync("../db/migrations/"+file,"utf8")+"\nCOMMIT;");
  if(process.argv.includes("--prepare")){
@@ -148,5 +148,48 @@ await withDatabase(async({env,sql})=>{
  assert.ok(page.activity.length);
  assert.ok(page.tasks.length>=20);
  assert.ok(call(a,"chain.stop",{}).error);
+ const hook={tool:"Bash",action:"git.commit",body:"git commit -m demo",destination:"/demo main",version:"v1",call:"call1"};
+ assert.equal(call(null,"hook.checkout",hook).decision,"deny");
+ assert.equal(call(a,"hook.checkout",hook).decision,"deny");
+ const held=call(b,"hook.checkout",hook);
+ assert.equal(held.decision,"deny");
+ assert.ok(held.id);
+ docker("restart",name);
+ await ready();
+ assert.deepEqual(call(b,"hook.checkout",hook),held);
+ console.log("Held draft and fingerprint survived a disposable PostgreSQL restart");
+ assert.ok(call(null,"draft.edit",{...held,body:"changed"}).error);
+ assert.ok(call(null,"draft.approve",held).ok);
+ assert.ok(call(b,"draft.publish",{...held,version:"v1"}).error);
+ assert.equal(call(q,"hook.checkout",hook).decision,"deny");
+ hook.version="v2";
+ const changed=call(b,"hook.checkout",hook);
+ assert.equal(changed.decision,"deny");
+ assert.notEqual(held.fingerprint,changed.fingerprint);
+ assert.ok(call(null,"draft.approve",held).error);
+ assert.ok(call(null,"draft.approve",changed).ok);
+ const hookPending=request(b,"echo test");
+ assert.equal(call(b,"hook.checkout",hook).decision,"deny");
+ sql("update agentdb.requests set outcome='answered',answered_in='terminal',answered_at=now() where id="+hookPending);
+ const attempts=await Promise.all([parallel(b,"hook.checkout",hook),parallel(b,"hook.checkout",hook)]);
+ assert.equal(attempts.filter(x=>x.decision==="release").length,1);
+ const pub=attempts.find(x=>x.decision==="release").publication;
+ assert.ok(call(b,"draft.receipt",{id:pub,link:"fake"}).error);
+ const state=()=>sql("select state from agentdb.publications where id="+pub);
+ event(q,"tool.finished",{tool:"Bash",tool_use_id:hook.call});
+ event(b,"tool.finished",{tool:"Bash",tool_use_id:"different"});
+ assert.equal(state(),"started");
+ sql("update agentdb.publications set started_at=now()-interval '5 minutes' where id="+pub);
+ assert.equal(call(b,"hook.checkout",{...hook,call:"other"}).decision,"deny");
+ assert.equal(state(),"unknown");
+ assert.ok(call(null,"draft.resolve",{id:pub,state:"failed"}).ok);
+ const renewed=call(b,"hook.checkout",{...hook,call:"retry"});
+ assert.equal(renewed.decision,"deny");
+ assert.ok(call(null,"draft.approve",renewed).ok);
+ const sent=call(b,"hook.checkout",{...hook,call:"retry"});
+ assert.equal(sent.decision,"release");
+ event(b,"tool.finished",{tool:"Bash",tool_use_id:"retry"});
+ assert.equal(sql("select state from agentdb.publications where id="+sent.publication),"published");
+ console.log("Hook checkout, stale approvals, single release, lost and matched receipts passed");
  console.log("Recovery, stop, sleep, prompt, rule, conflicts, usage and search passed");
 });

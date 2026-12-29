@@ -1,5 +1,9 @@
 # Database
 
+## Intercepted tool calls
+
+Migration 00011 adds drafts.hook_tool and publications.hook_call. A row lock serializes checkout by actor. The existing fingerprint and publication constraints bind approval to the reviewed content and code version. An intercepted draft cannot be edited or released through the explicit draft commands. Post-tool events correlate by actor, tool and call ID. Failures and expired attempts require manual reconciliation. The down migration refuses to remove an active checkout history.
+
 PostgreSQL 18, schema `agentdb`, 31 original tables plus session, request and transcript extensions. `00001_init` is the tested baseline. Board, context and session behavior live in additive migrations `00002` through `00004`. The application pool uses 16 connections.
 
 ## Map

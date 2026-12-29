@@ -1,5 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test } from "vitest";
+import { Drafts } from "./Work";
 import { BoardView } from "./BoardView";
 import { groups, risky, elapsed } from "./board";
 import { examples } from "./examples";
@@ -24,4 +25,15 @@ test("a registered observer has its own section and ticket group",()=>{
  const card={...examples[0],parent:undefined,brand:"fixture",brand_name:"Local observer",ticket:"ABC-42"};
  expect(groups([card],false,"observer").rows.get("Local observer")?.[0]?.agent).toBe(card.agent);
  expect(groups([card],true,"").rows.get("ABC-42")?.length).toBe(1);
+});
+
+test("intercepted drafts show the exact retry instead of editing the tool input",()=>{
+ const draft={agent:"A1",id:1,action:"git.commit",destination:"/demo · main",state:"held",body:"git commit -m demo",fingerprint:"v1"};
+ const show=(hook_tool?:string)=>renderToStaticMarkup(<Drafts drafts={[{...draft,hook_tool}]} change={()=>{}}/>);
+ expect(show()).toContain("Save revision");
+ const html=show("Bash");
+ expect(html).toContain("git commit -m demo");
+ expect(html).toContain("retry the exact tool call");
+ expect(html).toContain("Approve displayed revision");
+ expect(html).not.toContain("Save revision");
 });

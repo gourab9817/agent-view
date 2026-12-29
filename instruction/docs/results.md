@@ -1,5 +1,17 @@
 # Local verification and live acceptance
 
+## 30 December 2026 · Checkout and regression checks
+
+| Check | Observed locally |
+| --- | --- |
+| Rule parity | All 17 shell samples passed under Bash, shell and exec_command. Additional cases cover MCP, deny rules, fallback commands, file edits and patch moves. |
+| Offline | Both controlled brands denied listed commands and left git status alone. Tagged unreadable input was denied. The separate 500-launch observation benchmark spooled all records with p95 of 11.05 ms. |
+| Review | Intercepted actions display a retry instruction and hide the revision form. Explicit drafts retain editing. Synthetic service calls for both adapters held an action, rejected masked input, released once and matched the post-tool record. |
+| State | The same draft ID and fingerprint survived a PostgreSQL restart. Concurrent retries released once. A changed version, different actor, open request, stopped run or unresolved publication could not use the original approval. A lost receipt became unknown. |
+| Database | 30 clients, zero failed transactions across four workloads, 95% of writes within 7.4 ms. |
+
+A simulated post-tool event only proves correlation. No external delivery, live hook trust or terminal launch was tested. See [failure coverage](testing.md#local-evidence-for-handoff).
+
 ## 30 December 2026 · Operational checks
 
 | Scope | Evidence |

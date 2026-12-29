@@ -58,3 +58,64 @@ fn registered_processes_and_observer_fixtures() {
         }
     }
 }
+
+#[test]
+fn hook_policy_matches_reviewed_toml_and_all_samples() {
+    use acb_core::checkout::actions;
+    let config: toml::Value =
+        toml::from_str(include_str!("../../../config/checkout-actions.toml")).unwrap();
+    let policy: serde_json::Value =
+        serde_json::from_str(include_str!("../../../config/checkout-actions.json")).unwrap();
+    assert_eq!(json!(config), policy);
+    let cases: serde_json::Value =
+        serde_json::from_str(include_str!("../../../config/checkout-samples.json")).unwrap();
+    for case in cases["samples"].as_array().unwrap() {
+        for tool in ["Bash", "shell", "exec_command"] {
+            let raw = json!({"tool_name":tool,"tool_input":{"command":case[0]}});
+            assert_eq!(json!(actions(&raw)), case[1], "{case}");
+        }
+    }
+    for (tool, input, expected) in [
+        ("Bash", json!({"command":"acb open"}), json!(["denied"])),
+        (
+            "Bash",
+            json!({"command":"curl https://api.github.com"}),
+            json!(["unknown.outside"]),
+        ),
+        (
+            "mcp__slack__post_message",
+            json!({"text":"hello"}),
+            json!(["slack.message"]),
+        ),
+        (
+            "Edit",
+            json!({"file_path":"../elsewhere"}),
+            json!(["file.save_outside_project"]),
+        ),
+        ("Write", json!({"file_path":"src/lib.rs"}), json!([])),
+        (
+            "apply_patch",
+            json!({"patch":"*** Update File: src/lib.rs\n*** Move to: ../x"}),
+            json!(["file.save_outside_project"]),
+        ),
+    ] {
+        assert_eq!(
+            json!(actions(
+                &json!({"tool_name":tool,"tool_input":input,"cwd":env!("CARGO_MANIFEST_DIR")})
+            )),
+            expected
+        );
+    }
+}
+
+#[test]
+fn a_failed_tool_is_not_a_successful_receipt() {
+    for response in [
+        json!({"is_error":true}),
+        json!({"exit_code":1}),
+        json!({"success":false}),
+    ] {
+        let raw = json!({"brand":"codex","input":{"session_id":"fixture","cwd":"/demo","hook_event_name":"PostToolUse","tool_response":response}});
+        assert_eq!(adapt(&raw).unwrap()["type"], "tool.failed");
+    }
+}

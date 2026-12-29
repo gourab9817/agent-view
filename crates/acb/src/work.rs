@@ -123,6 +123,25 @@ async fn git(root: &Path, args: &[&str]) -> Result<Vec<u8>> {
     }
     Ok(out.stdout)
 }
+pub(crate) async fn checkout_snapshot(event: &Value) -> Result<(String, String)> {
+    let row = json!({"cwd":event["cwd"],"root":event["repo_path"],"branch":event["branch"]});
+    let root = Path::new(row["root"].as_str().ok_or("No working tree")?);
+    let command = acb_core::checkout::command(&event["detail"]["input"]);
+    if !root.join(".git").is_dir()
+        || command.split_whitespace().any(|v| {
+            v.starts_with("-C")
+                || v.starts_with("--git-dir")
+                || v.starts_with("--work-tree")
+                || v == "cd"
+        })
+    {
+        return Err("Use the active repository for this action.".into());
+    }
+    let version = fingerprint(&row).await?;
+    let status = git(root, &["status", "--porcelain=v1", "--untracked-files=all"]).await?;
+    Ok((version, String::from_utf8(status)?))
+}
+
 async fn fingerprint(row: &Value) -> Result<String> {
     timeout(Duration::from_secs(3), async {
         let root = Path::new(row["root"].as_str().ok_or("missing repository")?);
@@ -468,6 +487,12 @@ mod tests {
         assert_ne!(edited, staged);
         std::fs::write(dir.join("new"), "new").unwrap();
         assert_ne!(staged, fingerprint(&row).await.unwrap());
+        let mut event = json!({"cwd":dir,"repo_path":dir,"branch":"main","detail":{"input":{"command":"git commit -m test"}}});
+        let (snapshot, files) = checkout_snapshot(&event).await.unwrap();
+        assert_eq!(snapshot, fingerprint(&row).await.unwrap());
+        assert!(files.contains("sample") && files.contains("new"));
+        event["detail"]["input"]["command"] = json!("git -C elsewhere commit");
+        assert!(checkout_snapshot(&event).await.is_err());
         std::fs::remove_dir_all(dir).unwrap();
     }
 }

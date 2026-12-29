@@ -1,5 +1,7 @@
 # System requirements and versions
 
+For installation, use [the operator guide](operations.md). Run `make preflight` to verify the build, signatures, PostgreSQL 18 clients, local Rancher context, Compose and image availability. It does not verify account selection, hook trust or macOS Automation permissions.
+
 Checked on 29 December 2026. "Confirmed" means the version was seen in a release list or changelog that day. The foundation pins direct versions in `Cargo.toml` and `web/package.json`. Commit both lockfiles when changing dependencies.
 
 ## Your Mac

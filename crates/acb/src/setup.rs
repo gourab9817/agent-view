@@ -53,22 +53,15 @@ fn example(brand: &str, home: &Path) -> Result<Value> {
         include_str!("../../../config/claude-hooks.example.json")
     };
     let mut examples: Value = serde_json::from_str(text)?;
-    for rows in examples["hooks"]
-        .as_object_mut()
-        .ok_or("bad template")?
-        .values_mut()
-    {
+    for (event, rows) in examples["hooks"].as_object_mut().ok_or("bad template")? {
         for row in rows.as_array_mut().ok_or("bad group")? {
             let cmd = &mut row["hooks"][0];
+            let mode = if event == "PreToolUse" { " --pre" } else { "" };
             cmd["command"] = json!(format!(
-                "ACB_HOME={} {} {brand}",
+                "ACB_HOME={} {} {brand}{mode}",
                 quoted(home),
                 quoted(&binary(home, "acb-hook")?)
             ));
-            // This release observes PreToolUse. It has no checkout gate yet.
-            if let Some(o) = cmd.as_object_mut() {
-                o.remove("onFailure");
-            }
         }
     }
     Ok(examples)

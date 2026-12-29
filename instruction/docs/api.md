@@ -36,7 +36,7 @@ All bodies are JSON. Every reply carries `"v": 1`. Fields may be added within ve
 {"event_key": "7d1f...", "at": "2026-12-29T08:30:00Z", "tty": "/dev/ttys004", "term": "ghostty", "wait": "none", "message_socket": "/tmp/cc-socks-501/ab12.sock", "input": {"hook_event_name": "PostToolUse"}}
 ```
 
-The service reads the process number from the socket itself. `wait` is `none`, `answer` or `checkout`. Reply: `{"v":1,"decision":"none"}`, or `allow`, or `deny` with `message`. For the two waiting kinds the connection stays open until there is a decision or 540 seconds pass.
+The service checks the process number on the socket. Permission requests may wait up to 540 seconds and receive none, allow or deny. PreToolUse receives none, deny or release. Only a version 1 release after a committed publication lets a recognized checkout proceed silently. The hook uses a three-second read timeout. A manual retry after approval is required. The internal hook.checkout operation is unavailable through agent commands or the browser. Use the existing Work draft approval and resolution routes.
 
 ## Page API
 

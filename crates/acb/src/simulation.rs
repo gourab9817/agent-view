@@ -103,6 +103,46 @@ async fn permission(s: &Shared, brand: &str, choice: &str) {
     assert_eq!(submit().await.status(), 409);
 }
 
+async fn checkout(s: &Shared, brand: &str, root: i64) {
+    let attempt = |call: &'static str, body: &'static str| async move {
+        let (mut client, server) = UnixStream::pair().unwrap();
+        let mut raw = event(s, brand, "PreToolUse");
+        raw["input"]["tool_name"] = json!("mcp__slack__post_message");
+        raw["input"]["tool_input"] = json!({"text":body,"channel":"fixture"});
+        raw["input"]["tool_use_id"] = json!(call);
+        intake::receive(s.clone(), server, raw).await.unwrap();
+        let mut text = String::new();
+        client.read_to_string(&mut text).await.unwrap();
+        serde_json::from_str::<Value>(text.split_once("\r\n\r\n").unwrap().1).unwrap()
+    };
+    assert_eq!(attempt("hold", "original").await["decision"], "deny");
+    let drafts = s
+        .store
+        .work(Some(root), "draft.list", &json!({}))
+        .await
+        .unwrap();
+    let draft = &drafts["drafts"][0];
+    assert_eq!(draft["state"], "held");
+    assert_eq!(draft["action"], "slack.message");
+    assert_eq!(
+        s.store.work(None, "draft.approve", draft).await.unwrap()["ok"],
+        true
+    );
+    assert_eq!(
+        attempt("masked", "token=syntheticsecret").await["decision"],
+        "deny"
+    );
+    assert_eq!(attempt("release", "original").await["decision"], "release");
+    assert_eq!(attempt("duplicate", "original").await["decision"], "deny");
+    let mut post = event(s, brand, "PostToolUse");
+    post["input"]["tool_name"] = json!("mcp__slack__post_message");
+    post["input"]["tool_use_id"] = json!("release");
+    record(s, &post).await;
+    let page = s.store.work_page(&[root], &json!({})).await.unwrap();
+    assert_eq!(page["drafts"][0]["outcome"], "published");
+    assert_eq!(attempt("changed", "edited").await["decision"], "deny");
+}
+
 #[tokio::test]
 #[ignore = "run only from tests/storage.mjs with a disposable database"]
 async fn local_round_trip() {
@@ -169,6 +209,7 @@ async fn local_round_trip() {
                 .unwrap()
         );
         assert!(!s.store.answer(rid, "allowed", &json!({})).await.unwrap());
+        checkout(&s, brand, root).await;
         let mut compact = event(&s, brand, "PreCompact");
         let dir = s.home.join(if brand == "codex" {
             "codex-transcripts"
