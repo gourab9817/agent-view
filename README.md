@@ -2,9 +2,9 @@
 
 A local dashboard for supervising Claude Code and Codex on macOS.
 
-**Foundation build 0.1.0** includes the two version commands and a disconnected preview.
-Session monitoring, permission handling and checkout protection are still under development.
-Do not install this build as an agent hook.
+The local build includes session monitoring, the answer board and R2 ticket collaboration. Open **Work** on the connected board for the queue, acceptance criteria, runs, results, draft review, rules, search, comparison and catch-up.
+
+**Simulation status** — R2 steps 14–20 have local test coverage. Live agent and physical sleep checks remain open. Automatic checkout interception is incomplete. Keep live controls disabled and do not rely on this build to prevent external actions.
 
 ## Start here
 
@@ -26,7 +26,20 @@ make dev
 
 See [progress](instruction/docs/progress.md) and [test evidence](instruction/docs/results.md) for the remaining live checks. The root `docs`, `config`, `db` and `deploy` links point to the original files in `instruction/`.
 
-Before step 17, add `docs/my-setup.md`: how your agents, skills, hooks and hand-offs work today. Leave out secrets and company code.
+## Verify collaboration
+
+Run these checks from the repository root with the local PostgreSQL image available.
+
+```sh
+make test-work
+make test-storage
+make test-board
+make test-hook
+```
+
+The work and storage suites create disposable databases. The browser suite uses synthetic cards and a loopback API. The hook suite sends fixture input only. None needs an agent account.
+
+See [the agent command guide](instruction/docs/agent-skill.md), [the API](instruction/docs/api.md) and [the example ticket evidence](instruction/docs/results.md). The example uses a configurable code-to-QA handoff.
 
 ## What is where
 

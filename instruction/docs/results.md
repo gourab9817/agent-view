@@ -1,6 +1,64 @@
-# Foundation evidence
+# Local verification and live acceptance
 
 29 December 2026 · macOS 26.5.2 · Apple Silicon · 48 GiB RAM
+
+## R2 steps 14–20 · ABC-123
+
+The [product example](prd.md) ran as local database, service and browser simulations. The database scenario uses four synthetic root sessions and a prebuilt child. The service checks use both brand fixtures. The browser checks use a mock API. No model watched the board, no external service received a draft and no real agent profiles were used. These are separate test layers. A live multi-terminal walkthrough remains pending.
+
+| PRD step | Evidence | Scope |
+| --- | --- | --- |
+| 1 | Session fixtures link both brands to ABC-123 | Synthetic session starts. No terminal launched |
+| 2 | Requirements child appears under its parent. The root records API, Web and Integration criteria | The child shares the root process identity |
+| 3 | Two code workers claim distinct tasks in parallel | PostgreSQL transactions |
+| 4 | A pending Bash request prevents prompt delivery. An exact rule answers the request. The service suite separately tests interactive responses | Simulated hook and board inputs |
+| 5 | Two commit drafts refuse release before approval. Each receives an approved revision and fixture receipt. Workers record tests and code versions | Synthetic Git actions. A separate temporary Git fixture tests real working tree hashing |
+| 6 | Two concurrent completions produce one QA claim with two result references. Another QA claim finds nothing | No manual transfer of result text |
+| 7 | QA records a failing verdict and sends a message. Approval state remains unchanged | Even a message claiming approval has no authority |
+| 8 | A correction receives a new approval. The version change reopens prior passes. A second QA task is queued explicitly | Version identifiers v1 and v2 in the SQL scenario |
+| 9 | The rerun passes all three criteria. Review submits a PR comment | Fixture destination only |
+| 10 | Editing changes the fingerprint. The previous revision cannot be approved. The displayed revision can | Browser also submits an edit from a card |
+| 11 | One release succeeds. A repeat is refused. A fixture link is recorded | No external post or delivery guarantee |
+| 12 | Acceptance succeeds with current passes and closed work. New tasks reopen the ticket | Database acceptance state |
+
+### Other verification
+
+- `make test-work` exercised four concurrent workers on 20 unique tasks, expiry, stale event replay, refusal of the old owner, failed-task retry, park and resume, missing evidence, a looping handoff, eight simulated hours asleep, per-session stop, prompt targeting, rule decisions, collision warnings and usage totals. Search found a decision from seven days earlier. A two-version comparison and yesterday filter returned the expected rows.
+- `make test-board` exercised task creation, all nine Work views and editing a draft from a card. The earlier board checks below also ran. This does not exercise a live agent.
+- `tests/storage.mjs --service-only` verified authenticated task creation and retrieval, process matching, refusal of agent approval, saved-version discovery and bounded context for both brand fixtures. The full outage and restore scenario is described below.
+- `make sign` verified temporary ad hoc signatures. Persistent signing remains a manual setup choice.
+
+### Step 15 reply measurements
+
+The [short agent guide](agent-skill.md) is 461 bytes, about **116 tokens**. The table gives peak estimates from the synchronous fixture calls in `make test-work`, including refusal replies. It rounds compact UTF-8 JSON bytes divided by four up to a whole token. These are estimates, not provider billing counts. The context command conservatively limits its default serialized reply to 500 bytes. Tests include escaped and multibyte text.
+
+| Command | Estimated tokens |
+| --- | ---: |
+| status | 16 |
+| criterion add | 6 |
+| task add / claim / done / fail / park | 5 / 40 / 20 / 5 / 5 |
+| result add / get | 6 / 83 |
+| message send / list | 5 / 15 |
+| prompt take | 14 |
+| draft add / publish / receipt | 24 / 25 / 5 |
+| context get | 8 |
+
+The physical sleep test, real hook timing and identity, multiple live terminals, actual notification delivery, provider token accounting and automatic checkout protection remain unverified. Keep controls off until their own live checks pass.
+
+## Steps 2–10 local build evidence
+
+- `SQLX_OFFLINE=true make check`: workspace tests, Clippy, format, cargo-deny, 3 Vitest tests, strict TypeScript, and 18 Node simulations passed. cargo-deny reports duplicate locked versions and unused license exceptions as warnings.
+- `make test-db`: PostgreSQL 18.7, 30 clients. All database assertions passed. The R2 rerun measured 95% of writes within 17.9 ms with no failed transactions.
+- `tests/storage.mjs`: 1,000 synthetic events spooled through a one-minute database outage. Every event ID was recovered exactly once, payload secrets stayed masked, a fresh restore matched, and both brands passed simulated HTTP and answer flows.
+- `tests/board.mjs`: 200 cards, keyboard navigation, new-request reset, guarded risky command and denial reason passed in Chrome. No serious or critical axe issues in light or dark mode. 375 px width had no horizontal overflow. Synthetic live update appeared under two seconds.
+- `tests/hook.mjs`: 500 isolated synthetic launches, p95 9.01 ms. All returned silently and wrote masked spool files. This is a local process launch measurement, not an agent's end-to-end hook latency.
+- `make sign`: both release binaries passed ad hoc code-sign verification.
+
+These are local simulation and database results. Real Claude Code or Codex sessions, persistent agent profiles, terminal automation and macOS notifications were not exercised. Keep those checks open before enabling controls.
+
+## R1c status
+
+No R1c acceptance tests have run. The adapter matcher is an unfinished start only. It is not connected to `acb-hook`, service intake or database drafts. Approval, publication, protection and checkout UI routes are absent. Steps 11–13 remain unchecked. Treat all checkout actions as unprotected until the end-to-end local simulations and later real-agent tests pass.
 
 ## Step 0
 

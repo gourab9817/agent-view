@@ -1,4 +1,4 @@
-.PHONY: build check web-build web-install dev sign test-db hooks
+.PHONY: build check web-build web-install dev sign test-db test-work test-board test-storage test-hook hooks
 build: web-build
 	cargo build --workspace --release --locked
 	mkdir -p bin
@@ -18,10 +18,22 @@ check: web-build
 	cargo fmt --all --check
 	cargo deny --locked check --hide-inclusion-graph
 	cd web && pnpm test && pnpm run typecheck
-	node --test spikes/*.test.mjs
+	node --test spikes/*.test.mjs tests/*.test.mjs
 
 dev: web-install
 	cd web && pnpm run dev
+
+test-board: web-build
+	node tests/board.mjs
+
+test-hook: build
+	node tests/hook.mjs
+
+test-storage: build
+	node tests/storage.mjs
+
+test-work:
+	node tests/work.mjs
 
 test-db:
 	node spikes/t4.mjs

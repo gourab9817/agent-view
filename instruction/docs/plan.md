@@ -70,7 +70,7 @@ If a step grows too large, split it and keep the "Done when" list.
 
 ### Step 2. Database and spool
 
-- [ ] Done
+- [x] Implementation and local checks complete. Live agent database use remains unverified.
 
 **Covers:** N2, N3, F20
 
@@ -86,25 +86,25 @@ If a step grows too large, split it and keep the "Done when" list.
 
 ### Step 3. Hook program and intake
 
-- [ ] Done
+- [x] Implementation and local simulations complete. Real process identity and agent hook delivery remain unverified.
 
 **Covers:** N1, N5, N12, F1, F5, F72, F73
 
 **Build:** `acb-hook`, the Unix socket, intake, common events, `acb serve` under launchd, the part keeper, and `crates/testkit` (fake agent, fake clock, stop points).
 
 **Done when**
-- With real sessions open, `select type, count(*) from agentdb.events group by 1` shows live events from both brands.
-- 95% of 500 runs of the hook add 50 ms or less on your Mac.
-- With the service stopped, agents work normally and events load later.
-- An event sent by another session's process is refused and logged (row 24).
-- One module that crashes every time leaves the others running and is named in `health.json` (row 23).
-- The testkit can sleep for eight hours in a test that takes less than a second.
+- [ ] With real sessions open, `select type, count(*) from agentdb.events group by 1` shows live events from both brands.
+- [ ] 95% of 500 runs of the hook add 50 ms or less on your Mac. Synthetic hook process launch p95 was 7.02 ms.
+- [ ] With the service stopped, agents work normally and events load later. A simulated service outage recovered 1,000 event IDs exactly once.
+- [ ] An event sent by another session's process is refused and logged (row 24).
+- [ ] One module that crashes every time leaves the others running and is named in `health.json` (row 23).
+- [x] The fake clock simulates eight hours of sleep in a fast test.
 
 > Do step 3 of docs/plan.md. Read docs/hooks.md in full. The hook must never print anything for an event that needs no decision, and must exit 0 on every internal error except a checkout action.
 
 ### Step 4. Adapters and state engine
 
-- [ ] Done
+- [x] Both adapters and local state tests complete. Recorded real events and the 40-message classifier check remain open.
 
 **Covers:** F3, F4, F6, F28, F47, F49, F68, F69, N9
 
@@ -120,7 +120,7 @@ If a step grows too large, split it and keep the "Done when" list.
 
 ### Step 5. Setup, undo and health check
 
-- [ ] Done
+- [x] Sample-file merge, repeat, cancel and byte-exact undo tests pass. Real profile copies and doctor checks remain open.
 
 **Covers:** F50, F62, F63, N4
 
@@ -135,14 +135,14 @@ If a step grows too large, split it and keep the "Done when" list.
 
 ### Step 6. API, login and live stream
 
-- [ ] Done
+- [x] Local HTTP login and token checks pass. Real acb open ancestry and complete Host and Origin route coverage remain open.
 
 **Covers:** N6, N7, N10
 
 **Build:** everything marked R1a in `api.md`, `acb open`, and the live stream.
 
 **Done when**
-- A request with a wrong `Host`, wrong `Origin` or no login is refused, and tests prove each one.
+- [x] Missing login and wrong `Origin` were exercised. [ ] Direct wrong `Host` and every page route.
 - `acb open` refuses to run inside a Claude Code or Codex session.
 - A test fails if the program opens a connection to any other host.
 
@@ -150,7 +150,7 @@ If a step grows too large, split it and keep the "Done when" list.
 
 ### Step 7. The board page
 
-- [ ] Done
+- [x] Board and browser simulation checks pass. This does not prove live agent ingestion.
 
 **Covers:** F2, F23, F24, F25, F48, N11
 
@@ -166,7 +166,7 @@ If a step grows too large, split it and keep the "Done when" list.
 
 ### Step 8. Open the terminal, check sessions, wake from sleep
 
-- [ ] Done
+- [x] Sleep-gap and unique-target simulations pass. Real terminal focus, wake recovery and background attach remain unverified.
 
 **Covers:** F7, F51, F6, F66
 
@@ -188,7 +188,7 @@ If a step grows too large, split it and keep the "Done when" list.
 
 ### Step 9. Allow and Deny
 
-- [ ] Done
+- [x] Synthetic Allow, Deny, terminal-first and expiry tests pass. Live agent hook delivery remains unverified.
 
 **Covers:** F9, F10, F11, F12
 
@@ -205,7 +205,7 @@ If a step grows too large, split it and keep the "Done when" list.
 
 ### Step 10. Notifications, context versions and history
 
-- [ ] Done
+- [x] Local masking, snapshot, notification and timeline checks pass. Real compaction timing and macOS notifications remain unverified.
 
 **Covers:** F13, F52, F37, F40, N8
 
@@ -225,7 +225,7 @@ If a step grows too large, split it and keep the "Done when" list.
 
 ### Step 11. Hold a draft
 
-- [ ] Done
+- [ ] Not complete. A first adapter matcher was started, but it is not connected to the hook, does not create a draft, and has no sample tests. Continue from `crates/adapters/src/lib.rs::checkout_action` and verify or replace it before relying on it.
 
 **Covers:** F17, F18, F20, F22
 
@@ -243,7 +243,7 @@ If a step grows too large, split it and keep the "Done when" list.
 
 ### Step 12. Approve, publish and protect
 
-- [ ] Done
+- [ ] Partial. Cooperative drafts support revision, fingerprinted approval, single release and receipts. Automatic interception, go-ahead delivery, exemptions and protection reporting remain open.
 
 **Covers:** F19, F54, F55, F56, F57, F65, F67
 
@@ -262,7 +262,7 @@ If a step grows too large, split it and keep the "Done when" list.
 
 ### Step 13. Make R1 solid
 
-- [ ] Done
+- [ ] Partial. Local failure and restore simulations pass. The complete failure matrix, memory measurements and a week of use remain outstanding.
 
 **Covers:** N1, N2, N3, N5, all R1 rows in `testing.md`
 
@@ -279,9 +279,11 @@ If a step grows too large, split it and keep the "Done when" list.
 
 ## R2: Work together
 
+The checks below track implementation and local verification. Live acceptance stays separate per the decision to test real agents after the build. See [the evidence and limits](results.md) and [handoff notes](progress.md).
+
 ### Step 14. Criteria and code versions
 
-- [ ] Done
+- [x] Criteria, verdicts, PR references and Git fingerprints implemented. Local edit, staging, untracked file and stale-result checks passed.
 
 **Covers:** F26, F27, F58, F59
 
@@ -291,7 +293,7 @@ If a step grows too large, split it and keep the "Done when" list.
 
 ### Step 15. The agent command and shared record
 
-- [ ] Done
+- [x] Process-bound CLI, shared results, messages, views and [agent guide](agent-skill.md) implemented. Cross-brand simulation passed. Live identity checks deferred.
 
 **Covers:** F29, F35, F44
 
@@ -303,7 +305,7 @@ If a step grows too large, split it and keep the "Done when" list.
 
 ### Step 16. Task queue
 
-- [ ] Done
+- [x] Queue, dependencies, leases, retries and parked-task recovery passed locally with four workers and 20 tasks. Eight-hour sleep simulated. Physical 35-minute sleep remains open.
 
 **Covers:** F30, F31, F33, F61, F64, F70, F71
 
@@ -317,7 +319,7 @@ If a step grows too large, split it and keep the "Done when" list.
 
 ### Step 17. Hand-offs, limits and emergency stop
 
-- [ ] Done
+- [x] Configurable handoffs, limits and stop controls implemented. Concurrent finish, loop limit, sleep and session gate checks passed. Real hook enforcement remains unverified.
 
 **Covers:** F32, F34, F60
 
@@ -327,7 +329,7 @@ If a step grows too large, split it and keep the "Done when" list.
 
 ### Step 18. Conflicts, rules and the next prompt
 
-- [ ] Done
+- [x] Conflicts, rules, quiet/grouped notifications, question inputs, draft editing and queued prompts implemented. A session collects prompts via `acb prompt take`. Live delivery remains unverified.
 
 **Covers:** F14, F15, F16, F21, F36, F53
 
@@ -337,7 +339,7 @@ If a step grows too large, split it and keep the "Done when" list.
 
 ### Step 19. Search, compare and catch up
 
-- [ ] Done
+- [x] Search, version comparison, catch-up, reported tools and usage implemented. Week-old decision and bounded context checks passed.
 
 **Covers:** F8, F38, F39, F41, F42, F43
 
@@ -347,7 +349,7 @@ If a step grows too large, split it and keep the "Done when" list.
 
 ### Step 20. The example ticket
 
-- [ ] Done
+- [x] Local ABC-123 walkthrough passed with dummy agents and simulated receipts. [Twelve evidence entries](results.md) distinguish simulations from real actions. Live acceptance remains open.
 
 **Covers:** R2 as a whole
 

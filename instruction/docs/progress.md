@@ -1,6 +1,32 @@
 # Progress
 
-Newest first. Three lines per step: what was done, what surprised us, what is next.
+## 2026-12-29 — R2 steps 14–20 implemented and exercised locally
+
+| Step | Completed locally | What to verify later |
+| --- | --- | --- |
+| 14 | Criteria, reported PR and verdict, HEAD and working tree fingerprint, automatic reopening | Real branches, worktrees and large repos |
+| 15 | Socket identity, structured agent views, results and messages, short guide | Both real agent process trees, especially children sharing a parent |
+| 16 | Queue, dependencies, required inputs and outputs, retry, lease takeover, park and resume | Kill a real worker and close the lid for 35 minutes |
+| 17 | Configurable handoffs, agent and retry limits, step and time limits, stop one or all runs | Confirm stop on each real hook. Service loss can still return control to the terminal |
+| 18 | File and branch warnings, exact Bash rules, prompt pickup, question inputs, plan approval, draft editing and notification grouping | Real question formats, notifications and prompt pickup |
+| 19 | Search, comparison, catch-up, reported tools and usage, bounded context | Check the fields actually reported by each brand |
+| 20 | ABC-123 through acceptance with fixtures and a simulated publication receipt | Repeat the [walkthrough](results.md) in isolated real sessions after the software is built |
+
+A PostgreSQL cursor could lock multiple ready tasks. Claims and completions now serialize per ticket. A delayed event cannot revive an expired lease. Adding work after acceptance reopens the ticket.
+
+**Resume here.** Run `make test-work`, `make test-storage`, `make test-board` and `make check`. The next build work is the remaining R1c interception and protection coverage, then R3. Leave live sessions and external delivery off until authorized. The test handoff is code to QA, configurable in Work → Runs. No personal handoff configuration was supplied.
+
+## 2026-12-29 — R1c remains partial
+
+- Explicitly submitted drafts have persistent versions, fingerprinted review, one release and an external receipt. The draft review is available from the card and Work.
+- The initial `checkout_action` matcher in `crates/adapters/src/lib.rs` does not automatically intercept external actions. Direct Git or platform commands can bypass cooperative draft review.
+- Remaining work includes checkout sample coverage, offline enforcement, safe delivery, protection indicators, exemptions and extended live reliability checks. Do not enable checkout hooks for real actions yet.
+
+## 2026-12-29 — Steps 2–10, local implementation complete
+
+- Added PostgreSQL store and additive migrations, local service, spool recovery, two hook adapters, setup and undo, loopback API, board UI, answer broker, notifications, and masked transcript history.
+- Local evidence: 1,000 synthetic outage events restored once and matched a fresh backup; both brands passed simulated answer and context flows. The 30-client database suite passed with 95% write latency of 5.6 ms. Browser checks passed for 200 cards, keyboard actions, mobile width, both themes and serious or critical axe findings.
+- Remaining before marking the acceptance criteria complete: real hook identity and event replay, 40 human-labelled questions, profile-copy integration, Terminal or Ghostty control, wake/background behavior, service-loss prompt return, real compaction timing and macOS notification delivery.
 
 ## 2026-12-29 — Step 1, local probes complete
 
