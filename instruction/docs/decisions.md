@@ -128,3 +128,13 @@ It reaches background sessions, needs no window and cannot hit the wrong pane. T
 The root paths for docs, configuration, database scripts and deployment link to their original directories in `instruction/`. This keeps each migration and plan in one place. Cargo locks the planned optional libraries without adding them to the small hook. The existing dependency list includes `notify`, so its CC0-1.0 license exception applies only to that crate.
 
 The current build uses temporary ad hoc signatures at the owner's request. Persistent signing with a dedicated identity is deferred until the owner creates it. Repeated ad hoc builds can trigger new macOS permission requests.
+
+## 21. Unverified agent capabilities stay off
+
+Step 1 uses simulated agents. Until T1–T3 and T5–T7 pass live, leave permission questions in the terminal, show checkout protection as untested, and offer copy only for terminal actions. Leave message delivery off and background sessions watch-only until T10 and T11 pass. The version-only binaries do not install hooks or advertise any of those abilities.
+
+The example settings have no fail-closed guarantee for missing shell hooks. The [Codex reference](https://developers.openai.com/codex/hooks/) warns that timeout or malformed output can permit execution. Review the [Claude Code reference](https://code.claude.com/docs/en/hooks) and test the actual settings before raising protection levels.
+
+## 22. Disposable PostgreSQL tests
+
+Use a temporary project-local bind mount for a 30-client benchmark. A full Rancher Desktop restart preserved the marker. The application can keep its planned 16-connection pool. Re-read the mapped port whenever the test database restarts.

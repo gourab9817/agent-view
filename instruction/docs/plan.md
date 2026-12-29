@@ -40,7 +40,7 @@ If a step grows too large, split it and keep the "Done when" list.
 
 ### Step 1. Eleven tests on your Mac
 
-- [ ] Done
+- [ ] Local simulations and database probes complete. Live acceptance checks remain open in [results.md](results.md).
 
 **Build:** small throwaway programs in `spikes/`, one per test. No production code.
 

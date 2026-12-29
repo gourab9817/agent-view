@@ -18,12 +18,13 @@ check: web-build
 	cargo fmt --all --check
 	cargo deny --locked check --hide-inclusion-graph
 	cd web && pnpm test && pnpm run typecheck
+	node --test spikes/*.test.mjs
 
 dev: web-install
 	cd web && pnpm run dev
 
 test-db:
-	bash db/tests/run.sh
+	node spikes/t4.mjs
 
 hooks:
 	@test -z "$$(git config --get core.hooksPath)" || test "$$(git config --get core.hooksPath)" = .githooks

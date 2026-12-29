@@ -338,7 +338,7 @@ The full list and its tests are in `testing.md`.
 | --- | --- | --- |
 | Hook adds 50 ms or less (N1) | A tiny Rust program and a local socket | 2.1 ms (95% of 600 runs, Linux test machine, without a JSON library) |
 | Shown within 2 seconds (N1) | Live stream, no polling | To test in step 7 |
-| 50 agents writing (N2) | Each agent writes its own rows; the service keeps 16 database connections | Earlier PostgreSQL 16 run with 50 connections achieved 95% within 19 ms. Test PostgreSQL 18 with 30 connections in T4 |
+| 50 agents writing (N2) | Each agent writes its own rows; the service keeps 16 database connections | T4 reached 95% within 15.2 ms on PostgreSQL 18 with 30 clients. The 50-agent application load remains untested |
 | 150 MB board, 300 MB database (N3) | One Rust service; container limited to 300 MB | Not measured yet; step 13 |
 | No model calls | No model client exists in the code | By design |
 

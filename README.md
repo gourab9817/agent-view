@@ -18,11 +18,11 @@ make dev
 ```
 
 - `make build` builds the Vite page before Cargo embeds it in `bin/acb`. Check the two binaries with `bin/acb version` and `bin/acb-hook version`.
-- `make check` runs Rust tests, Clippy, formatting, cargo-deny, Vitest, and the TypeScript checker. It needs no database. The first build and advisory checks require network access.
+- `make check` runs Rust tests, Clippy, formatting, cargo-deny, Vitest, the TypeScript checker and local agent simulations. It needs no database. The first build and advisory checks require network access.
 - `make sign` rebuilds and verifies temporary ad hoc signatures. See the Makefile for persistent signing with `make sign SIGN_IDENTITY="ACB Local"`.
 - `make dev` serves the preview at [127.0.0.1:7420](http://127.0.0.1:7420). Stop it with Ctrl-C.
 - `make hooks` enables the repository's pre-commit check on a new clone. It refuses to override a different hooks path or existing pre-commit hook.
-- `make test-db` requires a disposable test database in `DATABASE_URL`. It drops the test schema.
+- `make test-db` starts an isolated PostgreSQL 18 container in local Rancher Desktop and runs the 30-connection tests. Pull `postgres:18.7-trixie` first.
 
 See [progress](instruction/docs/progress.md) and [test evidence](instruction/docs/results.md) for the remaining live checks. The root `docs`, `config`, `db` and `deploy` links point to the original files in `instruction/`.
 

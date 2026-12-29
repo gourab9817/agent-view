@@ -62,7 +62,9 @@ Each row of "When things go wrong" in the PRD has a test with this number in its
 
 ## Database tests
 
-Use `make test-db` with `DATABASE_URL` set to an empty disposable test database. The test runner drops the `agentdb` schema.
+Run `make test-db` with Rancher Desktop running, `postgres:18.7-trixie` downloaded and PostgreSQL 18 tools on PATH. The spike creates a fresh Compose project and data directory, verifies persistence after a container restart, runs the SQL suite, and removes its own resources.
+
+The underlying `db/tests/run.sh` drops the `agentdb` schema. Use the isolated target above to keep it away from existing databases. See [results](results.md) for the separate full restart test.
 
 The PostgreSQL 18 test uses all 30 connections allowed by Compose. Run it on an idle test instance using the container admin role so the benchmark can use reserved slots. Stop the board and close other database clients first.
 

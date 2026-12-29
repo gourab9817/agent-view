@@ -2,6 +2,12 @@
 
 Newest first. Three lines per step: what was done, what surprised us, what is next.
 
+## 2026-12-29 — Step 1, local probes complete
+
+- Ran all eleven probes. T4 and T8 passed on PostgreSQL 18.7. T9 measured a preview. Eight simulated agent checks still need live confirmation.
+- Docker can change the mapped port on restart. Rediscovering it fixed the recovery test.
+- Next, use [the evidence and remaining checks](results.md) to finish live validation before enabling any agent controls.
+
 ## 2026-12-29 — Step 0, foundation
 
 - Built the six-crate workspace and embedded React preview. Both version commands, quality checks, dependency guard and pre-commit hook passed.
