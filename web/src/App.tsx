@@ -5,6 +5,7 @@ import { Columns3, Settings2, Search, Ticket, CircleHelp } from "lucide-react";
 import { api, elapsed, oldest, type Card, type Board } from "./board";
 import { BoardView } from "./BoardView";
 import { Detail, Panel, Preferences, type Change } from "./Panels";
+import { Launch } from "./Launch";
 import { Work } from "./Work";
 import { examples } from "./examples";
 
@@ -27,7 +28,7 @@ export function App(){
   const waiting=cards.filter(c=>c.request||c.column.startsWith("waiting")).sort(oldest);
   const requests=waiting.filter(c=>c.request||c.column==="waiting_for_response");
   const card=cards.find(c=>"/a/"+c.agent===path);
-  const panel=path==="/tasks"||path==="/jump"||path.startsWith("/a/")||path==="/waiting"||path==="/settings";
+  const panel=path==="/launch"||path==="/tasks"||path==="/jump"||path.startsWith("/a/")||path==="/waiting"||path==="/settings";
   const boardPath=ticket?"/tickets":"/";
   function navigate(next:string){
     if(next!==path)history.pushState(null,"",preview?"#"+next:next);
@@ -124,6 +125,7 @@ export function App(){
     <main>
       <div className="toolbar"><h1>{ticket?"Tickets":"Agents"}</h1>
         <button className="needs" onClick={()=>navigate("/waiting")}><CircleHelp size={16}/>{requests.length} answers · {waiting.length-requests.length} checkout{waiting.length>0&&" · longest "+elapsed(waiting[0].since)}</button>
+        {!preview&&<button disabled={disabled} onClick={()=>navigate("/launch")}>Start agent</button>}
         {pending>0&&<button onClick={refresh}>{pending} updates</button>}
         <label className="search"><Search aria-hidden size={15}/><input id="search" type="search" aria-label="Filter cards" placeholder="Filter cards" value={filter} onChange={e=>setFilter(e.target.value)}/><kbd>/</kbd></label>
       </div>
@@ -139,10 +141,10 @@ export function App(){
       {ticket&&cards.length===0&&<p>No tickets yet.</p>}
       <footer><kbd>J</kbd><kbd>K</kbd> Move through waiting cards <kbd>Enter</kbd> Open <kbd>⌘ K</kbd> Jump to</footer>
     </main>
-    {panel&&<Panel key={path} title={path==="/tasks"?"Ticket work":path==="/jump"?"Jump to":title} close={()=>navigate(boardPath)}>
+    {panel&&<Panel key={path} title={path==="/launch"?"Start agent":path==="/tasks"?"Ticket work":path==="/jump"?"Jump to":title} close={()=>navigate(boardPath)}>
       {error}
       {disabled&&<p className="notice">{preview?"Read-only preview":"Changes paused. Reconnect before taking action."}</p>}
-      {path==="/tasks"?<Work cards={cards} change={change} disabled={disabled||mutation.isPending}/>:path==="/jump"?<Jump cards={cards} go={navigate}/>:path==="/waiting"?<section>
+      {path==="/launch"&&!preview?<Launch token={data?.token??""} cards={cards} disabled={disabled} open={open}/>:path==="/tasks"?<Work cards={cards} change={change} disabled={disabled||mutation.isPending}/>:path==="/jump"?<Jump cards={cards} go={navigate}/>:path==="/waiting"?<section>
         {!waiting.length&&"All caught up."}
         {waiting.map(c=><button className="wait-row" key={c.no} data-card={c.agent} onClick={()=>open(c)}>
           <span>{c.agent} · {c.name}<small>{c.request?.tool||c.request?.detail.message||c.execution}</small>

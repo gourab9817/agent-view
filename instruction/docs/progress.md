@@ -1,5 +1,11 @@
 # Progress
 
+## 2026-12-29 — R3 step 21 implemented locally
+
+- Start agent opens a configured Claude Code agent or Codex profile in a new terminal window. The board waits for a matching start event.
+- The command carries a single-use lookup key. Prompt text stays off the terminal command line until the selected CLI receives it.
+- Local form, validation and database checks passed. Real windows, profile resolution and paid sessions remain deferred. Next, remove two-brand assumptions before adding the third adapter.
+
 ## 2026-12-29 — R2 steps 14–20 implemented and exercised locally
 
 | Step | Completed locally | What to verify later |
@@ -14,7 +20,7 @@
 
 A PostgreSQL cursor could lock multiple ready tasks. Claims and completions now serialize per ticket. A delayed event cannot revive an expired lease. Adding work after acceptance reopens the ticket.
 
-**Resume here.** Run `make test-work`, `make test-storage`, `make test-board` and `make check`. The next build work is the remaining R1c interception and protection coverage, then R3. Leave live sessions and external delivery off until authorized. The test handoff is code to QA, configurable in Work → Runs. No personal handoff configuration was supplied.
+**Resume here.** Run `make test-work`, `make test-storage`, `make test-board` and `make check`. R1c interception and protection coverage remain open independently of R3. Leave live sessions and external delivery off until authorized. The test handoff is code to QA, configurable in Work → Runs. No personal handoff configuration was supplied.
 
 ## 2026-12-29 — R1c remains partial
 

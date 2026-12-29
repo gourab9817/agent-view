@@ -523,6 +523,29 @@ async fn page(uri: axum::http::Uri) -> Response {
         None => missing(),
     }
 }
+async fn launch_options(State(s): State<Shared>) -> Response {
+    Json(crate::launch::options(&s.home, &*s.config.read().await)).into_response()
+}
+async fn launch(State(s): State<Shared>, Json(b): Json<Value>) -> Response {
+    if s.config.read().await["terminal"]["enabled"] != true {
+        return err(
+            StatusCode::FORBIDDEN,
+            "disabled",
+            "Terminal launch is disabled.",
+        );
+    }
+    if s.waking().await || !s.store.ready().await {
+        return down();
+    }
+    match crate::launch::start(&s, &b).await {
+        Ok(id) => (
+            StatusCode::ACCEPTED,
+            Json(json!({"v":1,"launch_id":id.to_string()})),
+        )
+            .into_response(),
+        Err(e) => err(StatusCode::BAD_REQUEST, "launch", &e.to_string()),
+    }
+}
 async fn workspace(State(s): State<Shared>, Query(q): Query<HashMap<String, String>>) -> Response {
     let (cards, offline) = visible_cards(&s).await;
     if offline {
@@ -587,6 +610,7 @@ pub async fn listen(s: Shared) -> Result<()> {
     let app = Router::new()
         .route("/v1/login", post(login))
         .route("/v1/board", get(board))
+        .route("/v1/launch", get(launch_options).post(launch))
         .route("/v1/work", get(workspace))
         .route("/v1/work/{op}", post(mutate_work))
         .route("/v1/tasks", get(workspace))

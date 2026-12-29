@@ -16,7 +16,7 @@ export interface RequestInfo {
 }
 type Capability="yes"|"no"|"untested";
 export interface Card {
-  no: number; name: string; agent: string; brand: Brand; origin: string; session_id: string;
+  launch_id?:string; no: number; name: string; agent: string; brand: Brand; origin: string; session_id: string;
   kind: string; parent?: string; children: string[]; ticket?: string; repo?: string;
   model?: string; cwd: string; branch?: string; action?: string; summary?: string;
   conflicts?:string[]; stop?:{task:number;reason:string;needs:string;tried:string}; execution: string; stage?: string; needs_you: string[]; column: Column;

@@ -289,6 +289,18 @@ async fn http_round_trip(s: &Shared) {
             .await
             .starts_with("HTTP/1.1 200")
     );
+    let disabled = http(s.port, "POST", "launch", &header, "{}").await;
+    assert!(disabled.starts_with("HTTP/1.1 403"));
+    let mut launched = event(s, "codex", "SessionStart");
+    launched["input"]["session_id"] = json!("launched");
+    launched["launch_id"] = json!(Uuid::new_v4().to_string());
+    launched["preset"] = json!("qa");
+    let id = record(s, &launched).await["no"].clone();
+    let cards = s.store.cards().await.unwrap();
+    let card = cards.iter().find(|c| c["no"] == id).unwrap();
+    assert_eq!(card["launch_id"], launched["launch_id"]);
+    assert_eq!(card["name"], "qa");
+    assert_eq!(card["origin"], "prebuilt");
     let created = http(
         s.port,
         "POST",

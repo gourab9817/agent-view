@@ -131,6 +131,10 @@ pub fn adapt(raw: &Value) -> Result<Value> {
     let mut detail =
         json!({"tool":tool,"input":i["tool_input"],"message":msg,"reason":i["reason"]});
     if kind == "SessionStart" {
+        if raw["launch_id"].is_string() && raw["preset"].is_string() {
+            detail["launch_id"] = raw["launch_id"].clone();
+            detail["preset"] = raw["preset"].clone();
+        }
         for (key, field) in [
             ("mcp", "mcp_servers"),
             ("plugin", "plugins"),

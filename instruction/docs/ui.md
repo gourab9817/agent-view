@@ -7,6 +7,7 @@ One page, used all day beside your terminals. It answers one question first: **w
 | Screen | Path | Release | Shows |
 | --- | --- | --- | --- |
 | Board, by agent | `/` | R1 | Claude Code and Codex sections, seven columns |
+| Start agent | `/launch` | R3 | Trusted folder, brand, preset, terminal, prompt and matching card |
 | Board, by ticket | `/tickets` | R1 | One row per ticket, with its agents |
 | Waiting | `/waiting` | R1 | Every request and draft, longest wait first |
 | Agent | `/a/A41` | R1 | Three facts, tools, timeline, context versions |

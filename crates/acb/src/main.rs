@@ -12,6 +12,7 @@ mod context;
 mod control;
 mod database;
 mod intake;
+mod launch;
 mod service;
 mod setup;
 #[cfg(test)]
@@ -25,7 +26,7 @@ use std::{
     path::Path,
     process::Command,
 };
-fn open(dir: &Path) -> Result<()> {
+fn human_request(dir: &Path, path: &str, body: &str) -> Result<serde_json::Value> {
     if !macos::human_cli(std::process::id() as i32)
         || env::var_os("CODEX_THREAD_ID").is_some()
         || env::var_os("CLAUDECODE").is_some()
@@ -34,11 +35,22 @@ fn open(dir: &Path) -> Result<()> {
     }
     let mut socket = UnixStream::connect(dir.join("run/acb.sock"))?;
     socket.set_read_timeout(Some(std::time::Duration::from_secs(5)))?;
-    socket.write_all(b"POST /open HTTP/1.1\r\nContent-Length: 2\r\n\r\n{}")?;
+    write!(
+        socket,
+        "POST {path} HTTP/1.1\r\nContent-Length: {}\r\n\r\n{body}",
+        body.len()
+    )?;
     let mut reply = String::new();
-    socket.take(4096).read_to_string(&mut reply)?;
-    let data: serde_json::Value =
-        serde_json::from_str(reply.split_once("\r\n\r\n").ok_or("Login refused")?.1)?;
+    socket.take(65536).read_to_string(&mut reply)?;
+    Ok(serde_json::from_str(
+        reply
+            .split_once("\r\n\r\n")
+            .ok_or("Board refused the request.")?
+            .1,
+    )?)
+}
+fn open(dir: &Path) -> Result<()> {
+    let data = human_request(dir, "/open", "{}")?;
     let port = data["port"].as_u64().ok_or("Bad port")?;
     let code = data["code"].as_str().ok_or("Missing code")?;
     if !Command::new("/usr/bin/open")
@@ -79,6 +91,16 @@ async fn main() -> ExitCode {
 async fn run(cmd: &str) -> Result<()> {
     let home = home()?;
     match cmd {
+        "launch-input" => {
+            let key = env::args().nth(2).ok_or("Missing launch key.")?;
+            let data = human_request(
+                &home,
+                "/launch-input",
+                &serde_json::json!({"key":key}).to_string(),
+            )?;
+            print!("{}", data["prompt"].as_str().ok_or("Launch has expired.")?);
+            Ok(())
+        }
         "up" => database::up(&home).await,
         "down" => database::down(&home),
         "backup" => database::backup(&home, false),

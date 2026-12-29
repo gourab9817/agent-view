@@ -47,7 +47,7 @@ end run"#;
 const NOTIFY: &str = r#"on run argv
 display notification (item 1 of argv) with title "Agent Control Board"
 end run"#;
-async fn script(source: &str, arg: &str) -> Result<()> {
+pub(crate) async fn script(source: &str, arg: &str) -> Result<()> {
     let result = timeout(
         Duration::from_secs(8),
         Command::new("/usr/bin/osascript")

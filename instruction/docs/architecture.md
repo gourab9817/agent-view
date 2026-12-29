@@ -368,3 +368,23 @@ agent-control-board/
 `crates/hook` may depend only on `core`, `serde_json`, `regex-lite`, `uuid` and `libc`. A test fails if it gains a library, because every library it loads costs time on every agent action.
 
 Time never comes straight from the system. Every module takes a `Clock` from `crates/core`, so tests can sleep the Mac for eight hours in a millisecond.
+
+## 13. Starting a session from the page
+
+Launch is opt-in. A human can choose only configured presets and existing, canonical folders outside the exclusion list. The service asks macOS for a new Terminal or Ghostty window. It never runs the agent itself or reuses a working tab. The terminal command fetches the prompt once over the local socket. A separate display UUID connects a later SessionStart to the UI. Neither the preset nor the UUID authorizes work.
+
+The following is an example for a future isolated live test. Replace paths and preset names with verified personal values in the board's own config.toml and restart the service only when ready. The new terminal must already use the intended personal profile and trusted hooks. The board does not switch accounts. Omit any brand you do not intend to use.
+
+```toml
+[terminal]
+enabled = true
+
+[launch]
+folders = ["/absolute/path/to/personal-fixture"]
+claude_code_bin = "/absolute/path/to/claude"
+claude_code = ["review"]
+codex_bin = "/absolute/path/to/codex"
+codex = ["qa"]
+```
+
+Claude Code uses the [named agent option](https://code.claude.com/docs/en/cli-reference). Codex uses a [named configuration profile](https://developers.openai.com/codex/cli/reference/). A profile must already exist. It is distinct from spawning a Codex subagent. The [Ghostty script interface](https://ghostty.org/docs/features/applescript) targets only the newly created window. Test both terminals manually in a disposable project before normal use.

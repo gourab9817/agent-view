@@ -150,3 +150,9 @@ Other views include queue, criteria, results, runs, drafts, rules, handoffs, tic
 For cooperative review, submit `acb draft add --action github.pr_comment --destination "PR 9" --body "Proposed text"`. Use `acb draft list` to check the current fingerprint. After human approval, `acb draft publish D1 --fingerprint PRINT` releases the reviewed payload once to its author. The caller delivers it and records `acb draft receipt 1 --link URL` using the publication ID. This API makes no external post. A missing receipt becomes unknown after two minutes. Check the destination before resolving it.
 
 Old context defaults to a conservative 500 serialized bytes, with an explicit higher budget available. Other read limits approximate four UTF-8 bytes per token. One-shot reads and releases preserve the full payload. Do not use the board as an automatic checkout barrier until R1c interception has been verified.
+
+## R3 launch
+
+Use the human page login for `GET /v1/launch` and the page change token for `POST /v1/launch`. The GET response contains enabled, folders and presets by brand. Submit terminal (Terminal or Ghostty), folder, brand, preset and prompt. The server rechecks the list and returns HTTP 202 with a launch_id after the terminal accepts the command. Only a matching card confirms startup. The agent work socket has no launch operation.
+
+The new window calls `acb launch-input` with a single-use random key to fetch the prompt over the private socket. Unclaimed keys expire after 60 seconds. Do not retry a launch until the window and hooks have been checked. Execution requires an explicitly configured absolute CLI path. The board passes the prompt as a single CLI argument, which may be visible to local process inspection.

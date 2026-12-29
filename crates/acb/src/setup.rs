@@ -23,7 +23,7 @@ fn profiles() -> Result<(PathBuf, PathBuf)> {
 fn executable() -> Result<PathBuf> {
     Ok(env::current_exe()?.with_file_name("acb-hook"))
 }
-fn quoted(p: &Path) -> String {
+pub(crate) fn quoted(p: &Path) -> String {
     format!("'{}'", p.to_string_lossy().replace('\'', "'\"'\"'"))
 }
 fn example(brand: &str, home: &Path) -> Result<Value> {

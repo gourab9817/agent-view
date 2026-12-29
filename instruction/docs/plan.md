@@ -363,7 +363,7 @@ The checks below track implementation and local verification. Live acceptance st
 
 ### Step 21. Start an agent from the board
 
-- [ ] Done
+- [x] Local launcher and card correlation implemented. Simulations passed. Live Terminal, Ghostty and paid agent acceptance are deferred.
 
 **Covers:** F45
 
@@ -373,7 +373,7 @@ The checks below track implementation and local verification. Live acceptance st
 
 ### Step 22. Another terminal agent
 
-- [ ] Done
+- [ ] The hook, process lookup and board currently hard-code two brands. Move registration to the adapter boundary before adding a third.
 
 **Covers:** F46
 

@@ -96,3 +96,7 @@ You chose to keep everything. Transcripts will be most of it. PostgreSQL compres
 The board passes a null actor to the store only on authenticated human operations. The socket supplies the agent number. PostgreSQL restricts each operation and checks task ownership. A claim lasts 30 minutes. Recent events renew live claims, and wake reconciliation adjusts leases and run time before agents may claim again.
 
 Run `node tests/work.mjs` against disposable PostgreSQL to replay the ticket, contention and recovery checks. Use `node tests/work.mjs --prepare` after changing checked store queries to refresh offline metadata. Both modes create and remove their own database.
+
+## R3 launch correlation
+
+Migration 00010 adds a nullable launch UUID to agents and exposes it on cards. A session start carrying the preset name and UUID links the root card to a prebuilt definition. These fields are for display only. The existing session ownership checks still apply.

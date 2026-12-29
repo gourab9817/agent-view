@@ -97,3 +97,7 @@ dialog input,textarea { width:100%; display:block; margin-top:4px }
 .work button {margin:4px 0}
 .work select,.request select {display:block;max-width:100%;width:100%;padding:8px;border:var(--line);border-radius:6px;background:var(--color-surface)}
 .work p {white-space:pre-wrap}
+.launch, .launch fieldset, .launch label { display:grid; gap:8px; min-width:0; width:100% }
+.launch fieldset { gap:16px }
+.launch select { width:100%; min-width:0; padding:8px; background:var(--color-surface); border:var(--line); border-radius:6px }
+.launch button { justify-content:center }

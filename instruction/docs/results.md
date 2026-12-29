@@ -2,6 +2,12 @@
 
 29 December 2026 · macOS 26.5.2 · Apple Silicon · 48 GiB RAM
 
+## R3 step 21 · launching
+
+- Launcher unit tests cover both terminal plans, shell quoting, disallowed presets and folders, credentials, control characters, disabled launch, single use and expiration.
+- The disposable service checks authenticated refusal while disabled and a simulated SessionStart linked to the named root card. The browser test changes brand, submits a preset and prompt, then opens the card from a matching simulated event.
+- No real window, AppleScript automation permission, CLI profile or paid prompt was exercised.
+
 ## R2 steps 14–20 · ABC-123
 
 The [product example](prd.md) ran as local database, service and browser simulations. The database scenario uses four synthetic root sessions and a prebuilt child. The service checks use both brand fixtures. The browser checks use a mock API. No model watched the board, no external service received a draft and no real agent profiles were used. These are separate test layers. A live multi-terminal walkthrough remains pending.

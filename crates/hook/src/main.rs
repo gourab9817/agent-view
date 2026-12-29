@@ -56,6 +56,17 @@ fn run(brand: &str) -> Result<()> {
     mask(&mut input);
     let mut event = json!({"brand":brand,"input":input,"pid":pid,"birth":birth,"event_key":Uuid::new_v4().to_string(),"at":at,
  "term":env::var("TERM_PROGRAM").ok(),"tty":macos::tty(pid),"repo":repo_path.as_ref().and_then(|p|p.file_name()?.to_str()),"repo_path":repo_path,"branch":branch});
+    if event["input"]["hook_event_name"] == "SessionStart"
+        && let (Ok(id), Ok(preset)) = (env::var("ACB_LAUNCH_ID"), env::var("ACB_PRESET"))
+        && let Ok(id) = Uuid::parse_str(&id)
+        && preset.len() <= 80
+        && preset
+            .bytes()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'-' | b'_'))
+    {
+        event["launch_id"] = json!(id.to_string());
+        event["preset"] = json!(preset);
+    }
     let wait = if permission {
         540000
     } else if pre {

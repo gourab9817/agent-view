@@ -28,6 +28,10 @@ const server=createServer(async(req,res)=>{
      writes.push([req.url,JSON.parse(b),req.headers["x-acb-token"]]);
    }
    res.writeHead(200,{"Content-Type":"application/json"});
+   if(req.url==="/v1/launch"){
+     res.end(JSON.stringify(req.method==="GET"?{enabled:true,folders:["/test"],presets:{claude_code:["review"],codex:["qa"]}}:{launch_id:"fixture-1"}));
+     return;
+   }
    res.end(JSON.stringify(req.url.startsWith("/v1/work?")?work:req.url==="/v1/board"?{cards,offline:false,token:"test",failures:{}}:{versions:[],events:[]}));
  }else{
    res.writeHead(200,{"Content-Type":assets.has(req.url)?req.url.endsWith(".css")?"text/css":"text/javascript":"text/html"});
@@ -99,6 +103,19 @@ try{
  assert.equal(writes.at(-1)[1].ticket,"ABC-123");
  for(const view of ["Criteria","Runs","Results","Drafts","Rules","Search","Compare","Catch up"])await panel.getByRole("navigation").getByRole("button",{name:view,exact:true}).click();
  await panel.getByText("Changes since (UTC)").waitFor();
+ await page.keyboard.press("Escape");
+ await page.getByRole("button",{name:"Start agent"}).click();
+ const launch=page.getByRole("dialog",{name:"Start agent"});
+ await launch.getByLabel("Agent brand").selectOption("codex");
+ assert.equal(await launch.getByLabel("Codex profile").inputValue(),"qa");
+ await launch.getByLabel("Initial prompt").fill("Check the queue");
+ await launch.getByRole("button",{name:"Open new window"}).click();
+ await launch.getByText(/Waiting for the new session/).waitFor();
+ assert.deepEqual(writes.at(-1),["/v1/launch",{brand:"codex",preset:"qa",folder:"/test",terminal:"Terminal",prompt:"Check the queue"},"test"]);
+ cards.push({...sample,no:201,agent:"A201",brand:"codex",launch_id:"fixture-1",name:"qa"});
+ stream.write("event: reload\ndata: {}\n\n");
+ await launch.getByRole("button",{name:"Open A201"}).click();
+ await page.getByRole("dialog",{name:"A201 · qa"}).waitFor();
  assert.deepEqual(errors,[]);
  console.log("Passed light/dark axe, mobile width, 200 cards, keyboard, SSE <2s, stale review reset and denial.");
 }finally{
