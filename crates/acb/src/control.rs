@@ -78,6 +78,13 @@ pub async fn open(s: &Shared, no: i64) -> Result<()> {
         .into_iter()
         .find(|c| c["no"] == no)
         .ok_or("card missing")?;
+    if !card["brand"]
+        .as_str()
+        .and_then(acb_core::brands::by_id)
+        .is_some_and(|v| v.controls)
+    {
+        return Err("watch-only session".into());
+    }
     let row = s
         .store
         .sessions()

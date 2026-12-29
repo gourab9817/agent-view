@@ -373,7 +373,7 @@ The checks below track implementation and local verification. Live acceptance st
 
 ### Step 22. Another terminal agent
 
-- [ ] The hook, process lookup and board currently hard-code two brands. Move registration to the adapter boundary before adding a third.
+- [ ] The shared registry now covers process matching, hook dispatch and UI grouping. Verify the third brand using only the two planned folders.
 
 **Covers:** F46
 

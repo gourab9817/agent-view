@@ -114,7 +114,7 @@ fn run(brand: &str) -> Result<()> {
 fn main() {
     match env::args().nth(1).as_deref() {
         Some("version") => println!("acb-hook {}", env!("CARGO_PKG_VERSION")),
-        Some(brand @ ("claude_code" | "codex")) => {
+        Some(brand) if acb_core::brands::by_id(brand).is_some() => {
             let _ = run(brand);
         }
         _ => {}

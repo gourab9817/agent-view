@@ -19,3 +19,9 @@ test("risky commands require review",()=>{
  expect(risky({id:1,kind:"permission",source:"signal",detail:{input:{command:cmd}},asked_at:""})).toBe(true)}
  expect(elapsed("1970-01-01T00:00:00Z",61000)).toBe("1m 1s");
 });
+
+test("a registered observer has its own section and ticket group",()=>{
+ const card={...examples[0],parent:undefined,brand:"fixture",brand_name:"Local observer",ticket:"ABC-42"};
+ expect(groups([card],false,"observer").rows.get("Local observer")?.[0]?.agent).toBe(card.agent);
+ expect(groups([card],true,"").rows.get("ABC-42")?.length).toBe(1);
+});

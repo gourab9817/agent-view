@@ -53,10 +53,11 @@ pub fn question(message: &str) -> bool {
 }
 pub fn adapt(raw: &Value) -> Result<Value> {
     let i = &raw["input"];
-    let brand = raw["brand"]
+    let adapter = raw["brand"]
         .as_str()
-        .filter(|s| matches!(*s, "claude_code" | "codex"))
+        .and_then(acb_core::brands::by_id)
         .ok_or("invalid brand")?;
+    let brand = adapter.id;
     let sid = i["session_id"]
         .as_str()
         .filter(|s| !s.is_empty() && s.len() <= 256)
@@ -66,6 +67,22 @@ pub fn adapt(raw: &Value) -> Result<Value> {
         .filter(|s| Path::new(s).is_absolute())
         .ok_or("missing folder")?;
     let kind = i["hook_event_name"].as_str().unwrap_or("");
+    if !adapter.controls {
+        let (event, state) = match kind {
+            "SessionStart" => ("session.started", "queued"),
+            "UserPromptSubmit" => ("prompt.sent", "working"),
+            "PostToolUse" => ("tool.finished", "working"),
+            "Stop" => ("turn.ended", "finished"),
+            "Interrupt" => ("turn.interrupted", "stopped"),
+            "SessionEnd" => ("session.ended", "disconnected"),
+            "Error" => ("turn.ended", "failed"),
+            _ => return Err("unsupported observer event".into()),
+        };
+        let mut e = json!({"brand":brand,"session":sid,"cwd":cwd,"type":event,"state":state,
+            "detail":{},"origin":"session"});
+        add_metadata(&mut e, raw, cwd, "");
+        return Ok(e);
+    }
     let msg = i["last_assistant_message"].as_str().unwrap_or("");
     let low = msg.to_ascii_lowercase();
     let quota = [
@@ -202,6 +219,10 @@ pub fn adapt(raw: &Value) -> Result<Value> {
     if let Some(action) = checkout {
         e["checkout"] = json!(action);
     }
+    add_metadata(&mut e, raw, cwd, i["prompt"].as_str().unwrap_or(""));
+    Ok(e)
+}
+fn add_metadata(e: &mut Value, raw: &Value, cwd: &str, prompt: &str) {
     for k in [
         "at",
         "event_key",
@@ -218,18 +239,13 @@ pub fn adapt(raw: &Value) -> Result<Value> {
     }
     static KEY: OnceLock<Option<Regex>> = OnceLock::new();
     if let Some(re) = KEY.get_or_init(|| Regex::new(r"\b[A-Z][A-Z0-9]{1,15}-[0-9]+\b").ok()) {
-        for text in [
-            raw["branch"].as_str().unwrap_or(""),
-            cwd,
-            i["prompt"].as_str().unwrap_or(""),
-        ] {
+        for text in [raw["branch"].as_str().unwrap_or(""), cwd, prompt] {
             if let Some(k) = re.find(text) {
                 e["ticket"] = json!(k.as_str());
                 break;
             }
         }
     }
-    Ok(e)
 }
 
 pub fn checkout_action(tool: &str, command: &str, cwd: &str) -> Option<String> {

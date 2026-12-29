@@ -194,7 +194,13 @@ pub async fn watcher(s: Shared) -> Result<()> {
             s.changed()
         }
         for row in s.store.roots().await? {
-            if row["ticket"].is_null() || excluded(&s.home, row["cwd"].as_str().unwrap_or("")) {
+            if !row["brand"]
+                .as_str()
+                .and_then(acb_core::brands::by_id)
+                .is_some_and(|b| b.controls)
+                || row["ticket"].is_null()
+                || excluded(&s.home, row["cwd"].as_str().unwrap_or(""))
+            {
                 continue;
             }
             if let (Some(no), Ok(version)) = (row["no"].as_i64(), fingerprint(&row).await)
@@ -254,6 +260,9 @@ async fn view(s: &Shared, no: i64, name: &str, args: &Value) -> Result<Value> {
 }
 
 pub async fn agent(s: &Shared, pid: i32, birth: i64, brand: &str, raw: &Value) -> Result<Value> {
+    if !acb_core::brands::by_id(brand).is_some_and(|v| v.controls) {
+        return Ok(error("watch_only", "This adapter only reports events."));
+    }
     let roots = s.store.roots().await?;
     let mut rows = roots
         .iter()

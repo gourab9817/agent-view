@@ -17,6 +17,11 @@ ask(1);
 let stream;
 const writes=[];
 const work={tasks:[],criteria:[],tickets:[],chains:[],handoffs:[],usage:[],rules:[],results:[],drafts:[],versions:[],comparison:[],activity:[]};
+const brands={claude_code:"Claude Code",codex:"Codex"};
+const observers=readdirSync("crates/adapters/testdata",{withFileTypes:true}).filter(d=>d.isDirectory()).map(d=>d.name);
+for(const brand of observers){
+ brands[brand]=readFileSync("crates/adapters/src/"+brand+"/brand.txt","utf8").split("\n")[0];
+}
 const server=createServer(async(req,res)=>{
  if(req.url==="/v1/stream"){
    stream=res;
@@ -32,7 +37,7 @@ const server=createServer(async(req,res)=>{
      res.end(JSON.stringify(req.method==="GET"?{enabled:true,folders:["/test"],presets:{claude_code:["review"],codex:["qa"]}}:{launch_id:"fixture-1"}));
      return;
    }
-   res.end(JSON.stringify(req.url.startsWith("/v1/work?")?work:req.url==="/v1/board"?{cards,offline:false,token:"test",failures:{}}:{versions:[],events:[]}));
+   res.end(JSON.stringify(req.url.startsWith("/v1/work?")?work:req.url==="/v1/board"?{cards,brands,offline:false,token:"test",failures:{}}:{versions:[],events:[]}));
  }else{
    res.writeHead(200,{"Content-Type":assets.has(req.url)?req.url.endsWith(".css")?"text/css":"text/javascript":"text/html"});
    res.end(assets.get(req.url)??index);
@@ -116,6 +121,15 @@ try{
  stream.write("event: reload\ndata: {}\n\n");
  await launch.getByRole("button",{name:"Open A201"}).click();
  await page.getByRole("dialog",{name:"A201 · qa"}).waitFor();
+ await page.keyboard.press("Escape");
+ await page.getByRole("button",{name:"Agents",exact:true}).click();
+ for(const brand of observers){
+   const n=cards.length+1;
+   cards.push({...sample,brand,brand_name:brands[brand],no:n,agent:"A"+n});
+   stream.write("event: reload\ndata: {}\n\n");
+   const row=page.locator("section.group-row").filter({hasText:brands[brand]});
+   await row.locator('[data-card="A'+n+'"]').waitFor({state:"attached"});
+ }
  assert.deepEqual(errors,[]);
  console.log("Passed light/dark axe, mobile width, 200 cards, keyboard, SSE <2s, stale review reset and denial.");
 }finally{

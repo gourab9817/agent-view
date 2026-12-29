@@ -111,7 +111,7 @@ export function Work({change,cards,disabled}:{change:Change;cards:Card[];disable
   {view==="Rules"&&<>
    <p>Applies to exact Bash commands for one agent while board answers are enabled and connected. Each decision appears on its timeline.</p>
    <form onSubmit={e=>{const get=values(e);act("rule.add",{id:+get("agent"),action:"shell:"+get("command"),decision:get("decision")})}}>
-    <label>Agent<select required name="agent">{cards.map(c=><option key={c.no} value={c.no}>{c.agent} · {c.name}</option>)}</select></label>
+    <label>Agent<select required name="agent">{cards.filter(c=>c.can.checkout!=="no").map(c=><option key={c.no} value={c.no}>{c.agent} · {c.name}</option>)}</select></label>
     <label>Command<input required name="command"/></label><label>Decision<select name="decision"><option>deny</option><option>allow</option></select></label><button>Save rule</button>
    </form>
    {w.rules.map(r=><article key={r.id}>A{r.owner_no} · {r.action} · {r.decision}<button onClick={()=>act("rule.delete",{id:r.id})}>Remove rule</button></article>)}

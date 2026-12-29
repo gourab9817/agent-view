@@ -241,6 +241,12 @@ async fn visible_cards(s: &Shared) -> (Vec<Value>, bool) {
     let config = s.config.read().await;
     let broker = s.broker.lock().await;
     for c in &mut cards {
+        let adapter = c["brand"].as_str().and_then(acb_core::brands::by_id);
+        c["brand_name"] = json!(adapter.map(|entry| entry.label));
+        if !adapter.is_some_and(|entry| entry.controls) {
+            c["can"] = json!({"answer":"no","open_terminal":"no","checkout":"no"});
+            continue;
+        }
         let answer = !offline
             && c["request"]["id"]
                 .as_i64()
@@ -265,7 +271,11 @@ async fn visible_cards(s: &Shared) -> (Vec<Value>, bool) {
 }
 async fn board(State(s): State<Shared>) -> Response {
     let (cards, offline) = visible_cards(&s).await;
-    Json(json!({"v":1,"cards":cards,"offline":offline,"token":s.auth.lock().await.csrf,"failures":*s.failures.lock().await})).into_response()
+    let brands = acb_core::brands::ALL
+        .iter()
+        .map(|a| (a.id, a.label))
+        .collect::<std::collections::BTreeMap<_, _>>();
+    Json(json!({"v":1,"brands":brands,"cards":cards,"offline":offline,"token":s.auth.lock().await.csrf,"failures":*s.failures.lock().await})).into_response()
 }
 async fn requests(State(s): State<Shared>) -> Response {
     let (mut cards, offline) = visible_cards(&s).await;
@@ -576,7 +586,11 @@ async fn mutate_work(
     }
     if matches!(op.as_str(), "prompt.send" | "rule.add") {
         let (cards, offline) = visible_cards(&s).await;
-        if offline || !cards.iter().any(|c| c["no"] == b["id"]) {
+        if offline
+            || !cards
+                .iter()
+                .any(|c| c["no"] == b["id"] && c["can"]["checkout"] != "no")
+        {
             return missing();
         }
     }

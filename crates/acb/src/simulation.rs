@@ -289,6 +289,36 @@ async fn http_round_trip(s: &Shared) {
             .await
             .starts_with("HTTP/1.1 200")
     );
+    for brand in acb_core::brands::ALL.iter().filter(|b| !b.controls) {
+        assert_eq!(data["brands"][brand.id], brand.label);
+        for kind in ["SessionStart", "UserPromptSubmit", "Stop"] {
+            let mut fixture = event(s, brand.id, kind);
+            fixture["branch"] = json!("ABC-123");
+            record(s, &fixture).await;
+        }
+        let page = http(s.port, "GET", "board", &header, "").await;
+        let payload: Value = serde_json::from_str(page.split_once("\r\n\r\n").unwrap().1).unwrap();
+        let card = payload["cards"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|c| c["brand"] == brand.id)
+            .unwrap();
+        assert_eq!(card["brand_name"], brand.label);
+        assert_eq!(card["execution"], "finished");
+        assert_eq!(card["can"]["answer"], "no");
+        assert_eq!(card["ticket"], "ABC-123");
+        let body = json!({"id":card["no"],"body":"blocked"}).to_string();
+        assert!(
+            http(s.port, "POST", "work/prompt.send", &header, &body)
+                .await
+                .starts_with("HTTP/1.1 404")
+        );
+        let result = crate::work::agent(s, 0, 0, brand.id, &json!({"op":"status"}))
+            .await
+            .unwrap();
+        assert_eq!(result["error"]["code"], "watch_only");
+    }
     let disabled = http(s.port, "POST", "launch", &header, "{}").await;
     assert!(disabled.starts_with("HTTP/1.1 403"));
     let mut launched = event(s, "codex", "SessionStart");

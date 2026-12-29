@@ -388,3 +388,11 @@ codex = ["qa"]
 ```
 
 Claude Code uses the [named agent option](https://code.claude.com/docs/en/cli-reference). Codex uses a [named configuration profile](https://developers.openai.com/codex/cli/reference/). A profile must already exist. It is distinct from spawning a Codex subagent. The [Ghostty script interface](https://ghostty.org/docs/features/applescript) targets only the newly created window. Test both terminals manually in a disposable project before normal use.
+
+## 14. Adding a terminal observer
+
+The original adapter boundary covered event translation alone. The hook CLI, process ancestry checks and React grouping separately rejected or mislabelled new brands. The build now reads a brand.txt from each adapter directory. Its first line is the section label. Other lines are distinct macOS process names, one per line. Shared interpreters and shells are invalid identities. Both binaries must be rebuilt together. The service supplies section labels in the board response.
+
+For a new observer, add the manifest and event bridge in `crates/adapters/src/<id>/`. Add `crates/adapters/testdata/<id>/events.json` with cases containing native, input, type and state. The bridge exports normalize(event, directory) and emits the common hook envelope to the installed acb-hook. Only lifecycle events are accepted for observers. The bridge should drop unrecognized events, prompts, outputs, transcript paths and secrets. A brand registration does not enable controls, permissions, terminal focus, transcript collection or agent commands.
+
+Run the Rust replay tests, Node bridge tests, service simulation and browser checks. The tests discover observer cases by folder. A new protocol that requires controls needs a separate design and acceptance review.

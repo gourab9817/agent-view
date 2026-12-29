@@ -16,14 +16,14 @@ export interface RequestInfo {
 }
 type Capability="yes"|"no"|"untested";
 export interface Card {
-  launch_id?:string; no: number; name: string; agent: string; brand: Brand; origin: string; session_id: string;
+  launch_id?:string; no: number; name: string; agent: string; brand: string; brand_name?:string; origin: string; session_id: string;
   kind: string; parent?: string; children: string[]; ticket?: string; repo?: string;
   model?: string; cwd: string; branch?: string; action?: string; summary?: string;
   conflicts?:string[]; stop?:{task:number;reason:string;needs:string;tried:string}; execution: string; stage?: string; needs_you: string[]; column: Column;
   since: string; stalled_reason?: string; not_seen: boolean; tools: string[];
-  request?: RequestInfo; can: {answer: Capability;open_terminal: Capability};
+  request?: RequestInfo; can: {checkout?:Capability;answer: Capability;open_terminal: Capability};
 }
-export interface Board { cards: Card[]; token: string; offline: boolean; failures: Record<string, number> }
+export interface Board { brands?:Record<string,string>; cards: Card[]; token: string; offline: boolean; failures: Record<string, number> }
 export interface EventRow {id:number; at:string;type:string; detail:unknown}
 export interface Version {name:string; reason:string;complete:boolean;created_at:string}
 export interface Settings {notify:{after_seconds:number;quiet_start?:number;quiet_end?:number};excluded:string[]}
@@ -40,10 +40,13 @@ export function elapsed(since:string,now=Date.now()){
   const s=Math.max(0,Math.floor((now-Date.parse(since))/1000));
   return s>=3600?Math.floor(s/3600)+"h "+Math.floor(s/60%60)+"m":s>=60?Math.floor(s/60)+"m "+s%60+"s":s+"s";
 }
-export function groups(cards:Card[],byTicket:boolean,filter:string){
-  const match=(c:Card)=>[c.name,c.agent,c.repo,c.ticket,c.branch,c.model,c.action,c.summary,c.execution].join(" ").toLowerCase().includes(filter.toLowerCase());
+export function brandName(c:Card){
+  return c.brand_name??(Object.hasOwn(brands,c.brand)?brands[c.brand as Brand]:c.brand);
+}
+export function groups(cards:Card[],byTicket:boolean,filter:string,labels:Record<string,string>=brands){
+  const match=(c:Card)=>[brandName(c),c.name,c.agent,c.repo,c.ticket,c.branch,c.model,c.action,c.summary,c.execution].join(" ").toLowerCase().includes(filter.toLowerCase());
   const rows=new Map<string,Card[]>();
-  if(!byTicket)for(const brand of Object.values(brands))rows.set(brand,[]);
+  if(!byTicket)for(const brand of Object.values(labels))rows.set(brand,[]);
   const children=new Map<string,Card[]>();
   for(const card of cards)if(card.parent){
     const family=children.get(card.parent)??[];
@@ -56,7 +59,7 @@ export function groups(cards:Card[],byTicket:boolean,filter:string){
     const family=children.get(card.agent)??[];
     if(![card,...family].some(match))continue;
     families.set(card.agent,family);
-    const group=byTicket?card.ticket||"Unassigned":brands[card.brand];
+    const group=byTicket?card.ticket||"Unassigned":brandName(card);
     const list=rows.get(group)??[];
     const urgent=[card,...family].filter(c=>c.request).sort(oldest)[0];
     list.push(urgent?{...card,column:"waiting_for_response",since:urgent.since}:card);

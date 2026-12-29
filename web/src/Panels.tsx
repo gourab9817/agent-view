@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {CardDrafts} from "./Work";
 import { X, TriangleAlert, Terminal } from "lucide-react";
-import {api,brands,columns,risky,type Card,type EventRow,type RequestInfo,type Settings,type Version} from "./board";
+import {api,brandName,columns,risky,type Card,type EventRow,type RequestInfo,type Settings,type Version} from "./board";
 
 export type Change = (path:string,body?:unknown,method?:string)=>void;
 export function Panel({title,close,children}:{title:string;close:()=>void;children:ReactNode}){
@@ -81,12 +81,12 @@ export function Detail({card:c,change,preview}:{card:Card;change:Change;preview:
   const canAnswer=c.can.answer==="yes"&&(!req?.due_at||Date.parse(req.due_at)>Date.now());
   return <>
     <section>
-      <strong>{brands[c.brand]} · {c.origin} · {columns[c.column]}</strong>
+      <strong>{brandName(c)} · {c.origin} · {columns[c.column]}</strong>
       <p className="mono">{c.cwd} {c.branch&&" · "+c.branch}</p>
       {c.can.open_terminal==="yes"?<button id="terminal" onClick={()=>change("agents/"+c.no+"/open")}><Terminal size={14}/>{c.kind==="background"?"Attach":"Open terminal"}</button>:<p className="subtle">Terminal control unavailable for this session.</p>}
     </section>
     {c.stop&&<section><h3>Stopped</h3><p>{c.stop.reason}</p><p>Needs {c.stop.needs}</p><p>Tried {c.stop.tried}</p><button onClick={()=>change("tasks/"+c.stop?.task+"/resume")}>Let it continue</button></section>}
-    {!req&&!preview&&c.ticket&&<section><form onSubmit={e=>{e.preventDefault();change("work/prompt.send",{id:c.no,body:new FormData(e.currentTarget).get("body")})}}>
+    {!req&&!preview&&c.can.checkout!=="no"&&c.ticket&&<section><form onSubmit={e=>{e.preventDefault();change("work/prompt.send",{id:c.no,body:new FormData(e.currentTarget).get("body")})}}>
         <label>Next prompt<textarea name="body" maxLength={4000} required/></label><button>Queue prompt</button></form>
         <p>Delivered when this agent requests its next prompt.</p></section>}
     {req&&<Request req={req} allow={canAnswer} change={change}/>}

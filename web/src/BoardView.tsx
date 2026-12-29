@@ -4,7 +4,7 @@ import { columns, elapsed, groups, oldest, type Card, type Column } from "./boar
 
 const icons = {waiting_for_response:CircleHelp,waiting_for_checkout:FileCheck2,working:Play,in_review:ScanEye,stalled:TriangleAlert,queued:Clock3,done:Check};
 interface Props {
-  disconnected?:boolean; cards:Card[]; filter:string; byTicket:boolean; open:(c:Card)=>void;
+  labels?:Record<string,string>; disconnected?:boolean; cards:Card[]; filter:string; byTicket:boolean; open:(c:Card)=>void;
   move:(c:Card,ticket:string)=>void;
 }
 function AgentCard({card:c,family,open}:{card:Card;family:Card[];open:Props["open"]}){
@@ -27,8 +27,8 @@ function AgentCard({card:c,family,open}:{card:Card;family:Card[];open:Props["ope
     {family.map(kid=><button className="child" key={kid.no} data-card={kid.agent} onClick={()=>open(kid)}><span>{kid.name}</span><strong>{kid.request?"Waiting":kid.execution}</strong></button>)}
   </article>
 }
-export function BoardView({cards,filter,byTicket,open,move,disconnected}:Props){
- const {rows,families}=groups(cards,byTicket,filter);
+export function BoardView({labels,cards,filter,byTicket,open,move,disconnected}:Props){
+ const {rows,families}=groups(cards,byTicket,filter,labels);
  const [fold,setFold]=useState<Column[]>(["queued","done"]);
  return <div className="groups">{[...rows].map(([name,list])=><section key={name} className="group-row"
   onDragOver={e=>{if(byTicket)e.preventDefault()}} onDrop={e=>{e.preventDefault();const card=cards.find(c=>c.agent===e.dataTransfer.getData("text/acb"));if(card&&byTicket)move(card,name==="Unassigned"?"":name)}}>

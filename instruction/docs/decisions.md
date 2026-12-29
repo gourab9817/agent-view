@@ -152,3 +152,7 @@ Transcript reads require a configured absolute root and a canonical path inside 
 Use the approved direct dependency on futures-util 0.3.34 for the Axum event stream and the workspace SHA-256 implementation for Git versions. Hash HEAD, index entries and working changes locally. Store the version identifier without copying file contents. Use configurable role handoffs. The example uses code to QA because no personal handoff description was supplied.
 
 Use a process-verified Unix socket for cooperative agent commands. Only the page can approve a draft. A release and its external receipt are separate records so a lost response cannot silently cause a second release. Remote integrations and terminal injection stay off during simulations.
+
+## 26. Make terminal identity and sections follow the adapter
+
+Step 22 exposed multiple lists of supported brands. Compile the identity table from the adapter folders and return labels with the board response. This avoids loading extensions on every hook call. Newly registered brands are observation-only. Their host supplies a small event bridge and the same test-data layout as other observers. Do not register a shared runtime such as node or bun as an agent identity.

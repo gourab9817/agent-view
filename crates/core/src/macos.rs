@@ -58,15 +58,10 @@ pub fn process(pid: i32) -> Option<(i32, i64, String)> {
 pub fn agent(mut pid: i32) -> Option<(i32, i64, String)> {
     for _ in 0..48 {
         let (parent, birth, name) = process(pid)?;
-        let brand = match name.as_str() {
-            "claude" | "claude-code" => "claude_code",
-            "codex" | "codex-aarch64-ap" | "codex-x86_64-ap" => "codex",
-            _ => {
-                pid = parent;
-                continue;
-            }
-        };
-        return Some((pid, birth, brand.into()));
+        if let Some(brand) = crate::brands::by_process(&name) {
+            return Some((pid, birth, brand.id.into()));
+        }
+        pid = parent;
     }
     None
 }
@@ -94,7 +89,10 @@ pub fn human_cli(pid: i32) -> bool {
         let Some((next, _, comm)) = process(parent) else {
             return false;
         };
-        if comm.to_lowercase().contains("claude") || comm.to_lowercase().contains("codex") {
+        if crate::brands::by_process(&comm).is_some()
+            || comm.to_lowercase().contains("claude")
+            || comm.to_lowercase().contains("codex")
+        {
             return false;
         }
         parent = next;

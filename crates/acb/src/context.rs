@@ -94,6 +94,9 @@ pub async fn capture(s: &Shared, event: &Value, result: &Value) -> Result<()> {
         _ => None,
     };
     let brand = event["brand"].as_str().unwrap_or("");
+    if !acb_core::brands::by_id(brand).is_some_and(|v| v.controls) {
+        return Ok(());
+    }
     let (var, folder) = if brand == "codex" {
         ("ACB_CODEX_TRANSCRIPTS", "codex-transcripts")
     } else {

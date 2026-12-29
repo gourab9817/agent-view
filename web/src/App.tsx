@@ -136,7 +136,7 @@ export function App(){
       <div onMouseOver={e=>{hover.current=!!(e.target as Element).closest(".agent")}} onMouseOut={e=>{
         if(!(e.relatedTarget instanceof Element&&e.relatedTarget.closest(".agent"))){hover.current=false;if(pending)refresh()}
       }}>
-        <BoardView cards={cards} filter={filter} byTicket={ticket} open={open} move={(c,key)=>change("sessions/"+c.session_id,{ticket:key},"PATCH")} disconnected={!preview&&!data}/>
+        <BoardView labels={data?.brands} cards={cards} filter={filter} byTicket={ticket} open={open} move={(c,key)=>change("sessions/"+c.session_id,{ticket:key},"PATCH")} disconnected={!preview&&!data}/>
       </div>
       {ticket&&cards.length===0&&<p>No tickets yet.</p>}
       <footer><kbd>J</kbd><kbd>K</kbd> Move through waiting cards <kbd>Enter</kbd> Open <kbd>⌘ K</kbd> Jump to</footer>
