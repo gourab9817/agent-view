@@ -1,0 +1,9 @@
+# Fallback when PostgreSQL cannot use a Mac folder (test T4).
+# docker compose -f compose.yaml -f compose.volume.yaml up -d
+services:
+  db:
+    volumes: !override
+      - acb-data:/var/lib/postgresql
+volumes:
+  acb-data:
+    name: acb-data

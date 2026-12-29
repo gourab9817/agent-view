@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Checkout mockup</title>
+<style>
+*{box-sizing:border-box;margin:0}
+body{width:1280px;height:720px;overflow:hidden;background:#F4F5F3;color:#1B2023;font:13px/1.45 -apple-system,"Segoe UI",Roboto,sans-serif;display:grid;grid-template-columns:440px 1fr}
+.list{padding:20px}.list h1{font-size:20px;font-weight:650;margin-bottom:2px}.mut{color:#59636A}.list .mut{margin-bottom:14px}
+.row{background:#fff;border:1px solid #D9DDD8;border-radius:8px;padding:12px;margin-bottom:8px}.row b{display:flex;justify-content:space-between}.row b i{font-style:normal;font-weight:400;color:#59636A;font-size:12px}
+.row.on{outline:2px solid #5B3FC4;outline-offset:1px}.k{font-size:12px;font-weight:650}.a{color:#B4540A}.c{color:#5B3FC4}.s{color:#B3261E}.d{color:#2F7A4B}
+.panel{background:#fff;border-left:1px solid #D9DDD8;padding:20px 28px;display:flex;flex-direction:column}
+.panel h2{font-size:20px;font-weight:650;margin:2px 0 14px}
+dl{display:grid;grid-template-columns:110px 1fr;gap:6px 12px;margin-bottom:16px}dt{color:#59636A}
+.draft{border:1px solid #D9DDD8;border-radius:8px;padding:16px 18px;font-size:15px;line-height:1.5;flex:1}.draft p+p,.draft ul,.draft ul+p{margin-top:10px}.draft ul{padding-left:20px}
+.chg{background:#EFEBFC;border-radius:3px;padding:0 3px}
+.foot{margin-top:14px;display:flex;align-items:center;gap:10px}.foot span{border:1px solid #D9DDD8;border-radius:6px;padding:8px 14px;font-weight:600}.foot .q{background:#5B3FC4;border-color:#5B3FC4;color:#fff}.foot em{font-style:normal;color:#59636A;margin-left:auto}
+code{font:12px ui-monospace,Menlo,monospace}
+</style></head><body>
+<div class="list"><h1>Waiting</h1><div class="mut">4 items, longest first. J and K move between them.</div>
+<div class="row"><span class="k a">Answer</span><b>backend-coder A41<i>4 min 12 s</i></b><code>npm run migrate -- --env test</code></div>
+<div class="row on"><span class="k c">Checkout</span><b>pr-reviewer A38<i>2 min</i></b>Pull request comment on web-portal</div>
+<div class="row"><span class="k c">Checkout</span><b>frontend-coder A45<i>1 min</i></b>Jira comment on ABC-123</div>
+<div class="row"><span class="k a">Answer</span><b>Main session A47<i>40 s</i></b>Codex question. Open the terminal to answer.</div>
+</div>
+<div class="panel"><span class="k c">Waiting for checkout</span><h2>Pull request comment</h2>
+<dl><dt>Goes to</dt><dd>web-portal, pull request 482</dd><dt>Written by</dt><dd>pr-reviewer A38, Claude Code, for ABC-118</dd><dt>Protection</dt><dd class="d">Blocked until you approve. Tested 29 December.</dd><dt>Draft</dt><dd>Second version. Changes since the first are marked.</dd></dl>
+<div class="draft"><p>The session refresh works, and all 48 tests pass on the current code.</p><p>Two things to fix before merging:</p><ul><li><span class="chg">The retry in <code>refresh.ts</code> has no limit, so a failed login can loop.</span></li><li>The error text shows the user's email address. Please remove it.</li></ul><p>The rest is ready.</p></div>
+<div class="foot"><span class="q">Approve and post</span><span>Ask for changes</span><span>Discard</span><em>Approval covers exactly this text and this place.</em></div></div>
+</body></html>

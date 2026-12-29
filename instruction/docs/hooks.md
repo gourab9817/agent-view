@@ -1,0 +1,128 @@
+# Hooks reference
+
+What Claude Code and Codex send, and what `acb-hook` may answer. Taken from the [Claude Code hooks reference](https://code.claude.com/docs/en/hooks) and the [Codex hooks page](https://learn.chatgpt.com/docs/hooks.md) on 29 December 2026. Check both again at step 1, because they change often.
+
+Example settings: `config/claude-hooks.example.json` and `config/codex-hooks.example.json`. `acb setup` merges these into your files; do not paste them by hand over existing hooks.
+
+## Where settings live
+
+| Agent | File | After a change |
+| --- | --- | --- |
+| Claude Code | `~/.claude/settings.json` | New sessions pick it up |
+| Codex | `~/.codex/hooks.json`, or `[hooks]` in `~/.codex/config.toml` | Run `/hooks` and trust it again. Untrusted hooks are skipped silently |
+
+If one Codex folder has both files, Codex loads both and warns. `acb setup` uses whichever you already have.
+
+## What arrives
+
+Every hook gets one JSON object on standard input.
+
+| Field | Claude Code | Codex |
+| --- | --- | --- |
+| `session_id`, `transcript_path`, `cwd`, `hook_event_name` | Yes | Yes. `transcript_path` can be null |
+| `model` | Yes | Yes |
+| `agent_id`, `agent_type` | Inside a subagent | On subagent events. `session_id` is the parent's |
+| `permission_mode` | Yes | On turn events |
+| `turn_id` | No (`prompt_id` instead) | Yes |
+| `tool_name`, `tool_input` | Tool events | Tool events |
+
+| Event | Extra fields we use |
+| --- | --- |
+| SubagentStart | `agent_id`, `agent_type` |
+| SubagentStop | `agent_id`, `agent_type`, `agent_transcript_path`, `last_assistant_message` |
+| Stop | `last_assistant_message`; Claude Code also sends `background_tasks` |
+| PreCompact | `trigger`: `manual` or `auto` |
+| PostCompact | Claude Code sends `compact_summary` |
+| SessionStart | `source`. Codex: `startup`, `resume`, `clear`, `compact`, `fork` |
+| SessionEnd | `reason`. Codex always sends `other`, and also after 30 idle minutes with no client |
+
+**Tool names.** Shell is `Bash` in both. MCP tools are `mcp__<server>__<tool>` in both. File edits are `Write` and `Edit` in Claude Code, and `apply_patch` in Codex.
+
+**What `acb-hook` adds:** a new event key, the time, `tty`, `TERM_PROGRAM`, and in Claude Code the message channel's address and token (`CLAUDE_CODE_MESSAGING_SOCKET`, `CLAUDE_CODE_MESSAGING_TOKEN`). The token is kept in the service's memory only.
+
+**What the service does not believe:** who is calling. It asks macOS for the process number behind the socket and follows its parents to a known Claude Code or Codex process. If that process belongs to another session than the event says, the event is refused and logged.
+
+## What we may answer
+
+Print nothing and exit 0 unless a decision is needed.
+
+### Permission request (both agents)
+
+```json
+{"hookSpecificOutput": {"hookEventName": "PermissionRequest", "decision": {"behavior": "allow"}}}
+```
+
+```json
+{"hookSpecificOutput": {"hookEventName": "PermissionRequest", "decision": {"behavior": "deny", "message": "Not on this branch."}}}
+```
+
+- No output means "ask in the terminal".
+- Claude Code also accepts `updatedInput`. Codex does not, and refuses the request if you send it.
+- Exit code 2 is not a decision in Claude Code. Always print the JSON.
+- If several hooks answer in Codex, any deny wins.
+
+### Hold a checkout action: PreToolUse (both agents)
+
+```json
+{"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny", "permissionDecisionReason": "Held as draft D12 for checkout. Stop here. Do not post it another way. You will get a go-ahead."}}
+```
+
+To let an approved draft through, print nothing. Printing `allow` could skip the agent's own permission rules, which are not ours to skip. If the agent then asks its normal permission question for that same action, the broker sees the matching approved draft and allows it once, so you are not asked twice.
+
+### Hold a commit or push
+
+The same PreToolUse answer is used. The hook recognises the command with the patterns in `checkout-actions.toml`, and `checkout-samples.json` lists commands that must and must not match. The service then works out:
+
+| Part of the draft | How |
+| --- | --- |
+| Folder and branch | The command's `-C` folder, or `cwd`; `git rev-parse --abbrev-ref HEAD` |
+| Text | The full command, exactly as sent |
+| Code | `git rev-parse HEAD`, plus a SHA-256 of all uncommitted changes, including new files that git does not ignore |
+| Shown on the card | Changed files with line counts; for a push, also the commits not yet on the remote |
+
+`git` runs with `--no-optional-locks` and a 3 second limit. If it fails, the action is denied with the reason.
+
+### Answer a Claude Code question or plan (R2)
+
+For `AskUserQuestion`, return `allow` with `updatedInput` holding the original `questions` plus `answers`, which maps each question's text to the chosen label. For `ExitPlanMode`, return `allow` with the same input.
+
+## Claude Code's message channel
+
+Used to deliver a go-ahead or a next prompt. [The channel is documented](https://code.claude.com/docs/en/cross-session-messaging.md); the message line is not. This form comes from public reports, so confirm it in T10:
+
+```text
+{"type":"auth","token":"<CLAUDE_CODE_MESSAGING_TOKEN>"}
+{"type":"user","message":{"role":"user","content":"Draft D12 may be tried again. Run the same command once."}}
+```
+
+- Send both lines at once over the Unix socket. Claude Code closes a connection that is silent for 30 seconds.
+- Claude reads it between tool calls, or starts a new turn when idle.
+- It arrives as a message from another session. It cannot approve anything and cannot run commands such as `/compact`.
+- A session that skips permission prompts may hold it for your approval. A setting, `crossSessionInbound`, can refuse it.
+- No reply says "delivered". Success means a new event from that session within 10 seconds. If none comes, use the next way.
+
+## Background sessions
+
+`claude agents --json --all` lists Claude Code sessions as JSON. For background sessions it gives `id` and `state` (`working`, `blocked`, `done`, `failed`, `stopped`). We use `id` for `claude attach <id>`, and `state` as evidence when hooks are silent. If the two disagree, the newer one wins, and `unknown` is shown when neither is recent.
+
+## Time limits
+
+| Hook | Our setting | Our own limit | When the agent's limit is reached |
+| --- | --- | --- | --- |
+| PreToolUse | 600 s | 540 s, then deny | **Codex lets the tool run.** Claude Code does too, unless `onFailure` is `block` |
+| PermissionRequest | 600 s | 540 s, then no decision | Normal terminal prompt expected; T1 confirms |
+| PreCompact | 10 s | 5 s | Compaction continues |
+| Codex SessionEnd, Interrupt | 3 s, the most allowed | 1 s | Ignored |
+| Everything else | 5 s | 1 s, then spool | Ignored |
+
+`onFailure: "block"` is set only for `mcp__` tools in Claude Code. On `Bash` it would stop all your work if `acb-hook` were ever missing. So if the hook program is missing, commits and pushes are **not** held; the board shows a red banner.
+
+## Known gaps
+
+- Codex does not send hosted tools such as web search through these hooks. It calls hooks a guardrail, not a complete boundary.
+- A script the agent writes and runs is seen only as its command line. A script that commits or pushes is not held.
+- `git pull` and `git rebase` can also create commits. They are not held, because they mostly bring in work that already exists.
+- Time limits and sleep: it is not documented whether a hook's limit counts time asleep. T2 checks it with the lid closed.
+- Claude Code sends the `permission_prompt` notification about six seconds late. We use PermissionRequest instead.
+- Async hooks cannot decide anything, so we do not use them.
+- Codex can run up to eight background hooks at once, in any order. We use normal hooks, so order is kept.

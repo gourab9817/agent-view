@@ -1,0 +1,99 @@
+# The checkout list. The service writes a ready-to-use copy to
+# ~/agent-db/run/checkout.json, so acb-hook can protect these actions even when
+# the service is stopped.
+#
+# tool     a regular expression on the tool name the agent reports
+# command  a regular expression on a shell command (tool Bash)
+# decision "ask" = hold for you, "allow" = never held
+#
+# IMPORTANT: tool names depend on your MCP servers. In step 11, list the real
+# names from the events table and correct the patterns before trusting them.
+version = 1
+
+[[action]]
+name = "jira.comment"
+decision = "ask"
+tool = '(?i)^mcp__.*(jira|atlassian).*comment'
+
+[[action]]
+name = "jira.status"
+decision = "ask"
+tool = '(?i)^mcp__.*(jira|atlassian).*transition'
+
+[[action]]
+name = "confluence.comment"
+decision = "ask"
+tool = '(?i)^mcp__.*(confluence|atlassian).*(footer|inline).*comment'
+
+[[action]]
+name = "confluence.page"
+decision = "ask"
+tool = '(?i)^mcp__.*(confluence|atlassian).*(create|update).*page'
+
+[[action]]
+name = "slack.message"
+decision = "ask"
+tool = '(?i)^mcp__.*slack.*(send|post|schedule).*message'
+
+[[action]]
+name = "email.send"
+decision = "ask"
+tool = '(?i)^mcp__.*(mail|outlook).*send'
+
+[[action]]
+name = "github.pr_open"
+decision = "ask"
+tool = '(?i)^mcp__.*github.*create_pull_request$'
+command = '\bgh\s+pr\s+create\b'
+
+[[action]]
+name = "github.pr_comment"
+decision = "ask"
+tool = '(?i)^mcp__.*github.*(issue_comment|review_comment)'
+command = '\bgh\s+(pr|issue)\s+comment\b'
+
+[[action]]
+name = "github.pr_review"
+decision = "ask"
+tool = '(?i)^mcp__.*github.*review$'
+command = '\bgh\s+pr\s+review\b'
+
+[[action]]
+name = "github.pr_merge"
+decision = "ask"
+tool = '(?i)^mcp__.*github.*merge_pull_request$'
+command = '\bgh\s+pr\s+merge\b'
+
+# Commits. Merge, revert, cherry-pick and am also create commits.
+# The part before the word allows options such as "git -C folder commit".
+[[action]]
+name = "git.commit"
+decision = "ask"
+command = '\bgit(\s+-[cC]\s+\S+|\s+--?[A-Za-z][\w-]*(=\S+)?)*\s+(commit|merge|revert|cherry-pick|am)(\s|[;&|)]|$)'
+
+[[action]]
+name = "git.push"
+decision = "ask"
+tool = '(?i)^mcp__.*github.*(push_files|create_or_update_file|delete_file)$'
+command = '\bgit(\s+-[cC]\s+\S+|\s+--?[A-Za-z][\w-]*(=\S+)?)*\s+push(\s|[;&|)]|$)'
+
+# Write, Edit and apply_patch are held only when the path is outside the project folder.
+[[action]]
+name = "file.save_outside_project"
+decision = "ask"
+tool = '^(Write|Edit|NotebookEdit|apply_patch)$'
+outside_project = true
+
+# Commands that can reach the same places another way. Held as "unknown.outside".
+[catch_all]
+commands = [
+  '\bcurl\b.*(atlassian\.net|hooks\.slack\.com|slack\.com/api|api\.github\.com)',
+  '\bgh\s+api\b.*(-X|--method)\s*(POST|PUT|PATCH|DELETE)',
+]
+
+# Never allowed for an agent, on any setting.
+[deny]
+commands = [
+  '\bacb\s+(open|setup|undo|down)\b',
+  'agent-db/\.env\b',
+]

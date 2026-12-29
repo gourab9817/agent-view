@@ -1,0 +1,22 @@
+{
+  "about": "Shell commands and the checkout actions they must match. Step 11 runs these against checkout-actions.toml.",
+  "samples": [
+    ["git commit -m 'x'", ["git.commit"]],
+    ["git add -A && git commit -m x", ["git.commit"]],
+    ["git -C /a/b commit --amend", ["git.commit"]],
+    ["git -c user.name=x commit", ["git.commit"]],
+    ["git merge main", ["git.commit"]],
+    ["git cherry-pick abc", ["git.commit"]],
+    ["git commit -am x && git push -u origin f", ["git.commit", "git.push"]],
+    ["git --no-pager push", ["git.push"]],
+    ["(git push)", ["git.push"]],
+    ["gh pr merge 5", ["github.pr_merge"]],
+    ["git stash push", []],
+    ["git log --grep commit", []],
+    ["git merge-base a b", []],
+    ["git diff HEAD", []],
+    ["git show commit", []],
+    ["git add .", []],
+    ["npm run commit", []]
+  ]
+}

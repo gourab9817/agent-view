@@ -1,1 +1,49 @@
-# agent-view
+# Agent Control Board
+
+A local dashboard for supervising Claude Code and Codex on macOS.
+
+**Foundation build 0.1.0** includes the two version commands and a disconnected preview.
+Session monitoring, permission handling and checkout protection are still under development.
+Do not install this build as an agent hook.
+
+## Start here
+
+Install the tools in [requirements](instruction/docs/requirements.md), then run these commands from the repository root.
+
+```sh
+make build
+make check
+make sign
+make dev
+```
+
+- `make build` builds the Vite page before Cargo embeds it in `bin/acb`. Check the two binaries with `bin/acb version` and `bin/acb-hook version`.
+- `make check` runs Rust tests, Clippy, formatting, cargo-deny, Vitest, and the TypeScript checker. It needs no database. The first build and advisory checks require network access.
+- `make sign` rebuilds and verifies temporary ad hoc signatures. See the Makefile for persistent signing with `make sign SIGN_IDENTITY="ACB Local"`.
+- `make dev` serves the preview at [127.0.0.1:7420](http://127.0.0.1:7420). Stop it with Ctrl-C.
+- `make hooks` enables the repository's pre-commit check on a new clone. It refuses to override a different hooks path or existing pre-commit hook.
+- `make test-db` requires a disposable test database in `DATABASE_URL`. It drops the test schema.
+
+See [progress](instruction/docs/progress.md) and [test evidence](instruction/docs/results.md) for the remaining live checks. The root `docs`, `config`, `db` and `deploy` links point to the original files in `instruction/`.
+
+Before step 17, add `docs/my-setup.md`: how your agents, skills, hooks and hand-offs work today. Leave out secrets and company code.
+
+## What is where
+
+| File | Holds |
+| --- | --- |
+| `docs/plan.md` | The 23 steps, each with a prompt and a "Done when" list |
+| `docs/architecture.md` | Parts, flows, security, failure behaviour |
+| `docs/prd.md` | What the product must do: 73 functional and 12 other requirements |
+| `docs/requirements.md` | Mac, tool and library versions, settings |
+| `docs/database.md` | Tables, rules and how to change them |
+| `docs/hooks.md` | What Claude Code and Codex send, and what we may answer |
+| `docs/api.md` | Page API, hook socket, agent command |
+| `docs/ui.md`, `docs/mockups/` | Screens, colours, parts, keyboard |
+| `docs/testing.md` | Failure tests and safety tests |
+| `docs/decisions.md` | Choices and reasons |
+| `db/migrations/` | The database, tested |
+| `db/tests/` | The 30-connection tests, ready to run on your Mac |
+| `deploy/` | Compose files for Rancher Desktop |
+| `config/` | Checkout list with test samples, question phrases, example hook settings |
+| `instruction/CLAUDE.md`, `instruction/AGENTS.md` | Rules for Claude Code and Codex while they build this |

@@ -1,0 +1,11 @@
+# Phrases that hand a turn back to you. Two points each; three points show the
+# card as "Looks like a question". Matching ignores upper and lower case.
+# Only the last 600 characters are read, and code blocks are ignored.
+threshold = 3
+last_characters = 600
+phrases = [
+  "for your review", "please review", "please confirm", "let me know",
+  "should i", "shall i", "want me to", "would you like", "which option",
+  "pick one", "your call", "waiting for you", "waiting on you", "paused for",
+  "before i ", "do you want", "need your", "ready when you are",
+]
