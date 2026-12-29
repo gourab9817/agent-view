@@ -25,7 +25,7 @@ fn password(home: &Path) -> Result<String> {
 pub fn store(home: &Path) -> Result<Store> {
     Ok(Store::local(port()?, &password(home)?))
 }
-fn docker() -> Result<Command> {
+pub(crate) fn docker() -> Result<Command> {
     let user = PathBuf::from(env::var_os("HOME").ok_or("HOME missing")?);
     let mut cmd = Command::new(user.join(".rd/bin/docker"));
     cmd.args(["--context", "rancher-desktop"]);
@@ -68,10 +68,16 @@ pub fn down(home: &Path) -> Result<()> {
     compose(home, &["down"])
 }
 pub async fn up(home: &Path) -> Result<()> {
+    start(home, false).await
+}
+pub async fn start(home: &Path, boot: bool) -> Result<()> {
     private_dir(home)?;
     for sub in ["run", "spool", "backups", "logs"] {
         private_dir(&home.join(sub))?;
     }
+    let lock = fs::File::create(home.join("run/database.lock"))?;
+    lock.try_lock()
+        .map_err(|_| "Database startup already in progress.")?;
     if !home.join("instance").exists() {
         if home.join("postgres").exists() || home.join(".env").exists() {
             return Err("Refusing to initialize over an existing database folder".into());
@@ -101,13 +107,15 @@ pub async fn up(home: &Path) -> Result<()> {
     atomic(&home.join("compose.yaml"), template.as_bytes())?;
     compose(home, &["up", "-d", "--wait", "--pull", "never"])?;
     if existing {
-        backup(home, false)?;
+        backup(home, boot)?;
     }
     store(home)?.migrate().await?;
     println!("Database ready on 127.0.0.1:{}", port()?);
     Ok(())
 }
 pub fn backup(home: &Path, daily: bool) -> Result<()> {
+    let lock = fs::File::create(home.join("run/backup.lock"))?;
+    lock.try_lock().map_err(|_| "Backup already running.")?;
     let dir = home.join("backups");
     private_dir(&dir)?;
     let now = RealClock.now_ms();

@@ -13,6 +13,8 @@ mod control;
 mod database;
 mod intake;
 mod launch;
+mod ops;
+mod reliability;
 mod service;
 mod setup;
 #[cfg(test)]
@@ -26,13 +28,17 @@ use std::{
     path::Path,
     process::Command,
 };
-fn human_request(dir: &Path, path: &str, body: &str) -> Result<serde_json::Value> {
+fn human() -> Result<()> {
     if !macos::human_cli(std::process::id() as i32)
         || env::var_os("CODEX_THREAD_ID").is_some()
         || env::var_os("CLAUDECODE").is_some()
     {
         return Err("Open from a separate human terminal".into());
     }
+    Ok(())
+}
+fn human_request(dir: &Path, path: &str, body: &str) -> Result<serde_json::Value> {
+    human()?;
     let mut socket = UnixStream::connect(dir.join("run/acb.sock"))?;
     socket.set_read_timeout(Some(std::time::Duration::from_secs(5)))?;
     write!(
@@ -88,9 +94,33 @@ async fn main() -> ExitCode {
         }
     }
 }
+const USAGE: &str = concat!(
+    "Usage: acb version|preflight|install|upgrade|rollback|uninstall|boot|up|down|",
+    "backup|serve|setup|undo|doctor|open|report|record-day"
+);
 async fn run(cmd: &str) -> Result<()> {
     let home = home()?;
+    if matches!(
+        cmd,
+        "install" | "upgrade" | "rollback" | "uninstall" | "setup" | "undo"
+    ) {
+        human()?;
+    }
     match cmd {
+        "install" | "upgrade" | "rollback" | "uninstall" => ops::manage(&home, cmd),
+        "boot" => {
+            ops::boot(
+                home,
+                env::args().nth(2).as_deref() == Some("--start-rancher"),
+            )
+            .await
+        }
+        "preflight" => ops::preflight(),
+        "report" => reliability::report(&home),
+        "record-day" => {
+            human()?;
+            reliability::record(&home, &env::args().skip(2).collect::<Vec<_>>())
+        }
         "launch-input" => {
             let key = env::args().nth(2).ok_or("Missing launch key.")?;
             let data = human_request(
@@ -125,7 +155,7 @@ async fn run(cmd: &str) -> Result<()> {
             println!("acb {}", env!("CARGO_PKG_VERSION"));
             Ok(())
         }
-        _ => Err("Usage: acb version|up|down|backup|serve|setup|undo|doctor|open".into()),
+        _ => Err(USAGE.into()),
     }
 }
 #[cfg(test)]

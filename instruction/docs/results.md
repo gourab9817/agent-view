@@ -1,5 +1,17 @@
 # Local verification and live acceptance
 
+## 30 December 2026 · Operational checks
+
+| Scope | Evidence |
+| --- | --- |
+| Installation | Rust tests used temporary profiles and simulated job control for install, repeat, drift refusal, upgrade, bootstrap failure, rollback and removal. |
+| Startup | Ad hoc signatures, PostgreSQL 18 clients, local Rancher context, Compose and image passed preflight. The disposable service survived a forced exit and restart with the same migration count. |
+| Recovery | After a 60.9-second outage all 1,000 masked events matched by ID. A fresh restore and the two-adapter service simulation passed. |
+| Reliability | The report returned positive RSS and database container readings. Rollover tests retained seven UTC dates and preserved missing values. |
+| Package | The arm64 archive and each payload passed SHA-256 verification. This is a local build. |
+
+The [operator guide](operations.md) lists outstanding live checks. No login job, live profile edits, persistent identity, real prompts or elapsed-week measurements were used.
+
 29 December 2026 · macOS 26.5.2 · Apple Silicon · 48 GiB RAM
 
 ## R3 regression run

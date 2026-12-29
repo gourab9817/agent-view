@@ -22,3 +22,27 @@ fn service_refuses_relative_data_directory() {
         .unwrap();
     assert!(!output.status.success());
 }
+
+#[test]
+fn an_agent_cannot_change_login_or_installation_files() {
+    for cmd in [
+        "install",
+        "upgrade",
+        "rollback",
+        "uninstall",
+        "setup",
+        "undo",
+    ] {
+        let result = std::process::Command::new(env!("CARGO_BIN_EXE_acb"))
+            .arg(cmd)
+            .env("CODEX_THREAD_ID", "fixture")
+            .env("ACB_HOME", "/nonexistent-acb-refusal")
+            .output()
+            .unwrap();
+        assert!(!result.status.success());
+        assert!(
+            String::from_utf8_lossy(&result.stderr).contains("human terminal"),
+            "{cmd}"
+        );
+    }
+}

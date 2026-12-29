@@ -1,6 +1,6 @@
 # Agent Control Board · engineering handoff
 
-**29 December 2026 · macOS · local simulations only**
+**30 December 2026 · macOS · local simulations only**
 
 Start with [progress](progress.md), [test evidence](results.md) and the [step-by-step plan](plan.md). The [PRD](prd.md) defines acceptance. Follow [the repository instructions](../CLAUDE.md) for changes. A checked implementation box alone does not establish live acceptance. The private planning archive is unnecessary for these checks.
 
@@ -16,6 +16,7 @@ Start with [progress](progress.md), [test evidence](results.md) and the [step-by
 | R2 14–20 | Queue, versioned results, handoffs, rules, history and simulated ABC-123 | End-to-end real workers, sleep, notifications, usage records and external receipts |
 | R3 21 | `3264894` adds a launch form, authenticated API and a card linked to SessionStart | Verify the new window, correct account, preset and prompt on the Mac |
 | R3 22 | `cad02f1` prepares the registry. `11fc10a` adds OpenCode in exactly two folders | Verify plugin packaging, actual events and process ancestry on a supported installation |
+| Operations 23–30 | [Installation, release and recovery](operations.md), temporary profile simulation, service crash and restore, memory report | Real login, trust, owner signing, reboot, sleep, working day and week |
 
 ## Reproduce the local checks
 

@@ -10,6 +10,10 @@ The local build includes session monitoring, the answer board and R2 ticket coll
 
 **Simulation status** — R2 and R3 steps 14–22 have local test coverage. Live agent and physical sleep checks remain open. Automatic checkout interception is incomplete. Keep live controls disabled and do not rely on this build to prevent external actions.
 
+## Daily setup
+
+Read the [operator guide](instruction/docs/operations.md) for steps 23–30. Start with `make preflight`. A human operator can review and enable login startup with `make install`. Use `make release` for a local signed archive. Live installation and week-long acceptance remain pending.
+
 ## Start here
 
 Install the tools in [requirements](instruction/docs/requirements.md), then run these commands from the repository root.
@@ -49,7 +53,7 @@ See [the agent command guide](instruction/docs/agent-skill.md), [the API](instru
 
 | File | Holds |
 | --- | --- |
-| `docs/plan.md` | The 23 steps, each with a prompt and a "Done when" list |
+| `docs/plan.md` | Product steps 0–22 and operational steps 23–30 |
 | `docs/architecture.md` | Parts, flows, security, failure behaviour |
 | `docs/prd.md` | What the product must do: 73 functional and 12 other requirements |
 | `docs/requirements.md` | Mac, tool and library versions, settings |

@@ -1,8 +1,8 @@
 # Build plan
 
-**After R3** — Read [the engineering handoff](handoff.md) first. Steps 0, 2–10 and 14–22 have local implementation checks. Step 1 still needs live probes. Steps 11–13 remain partial. Live confirmation is tracked separately for every release.
+**After R3** — Read [the engineering handoff](handoff.md) first. Steps 0, 2–10 and 14–22 have local implementation checks. See [operations](operations.md) for the daily setup and live gates for steps 23–30. Step 1 still needs live probes. Steps 11–13 remain partial. Live confirmation is tracked separately for every release.
 
-Twenty-three steps, in order. Each one ends with something you can see working. Do one step per Claude Code session. At the end, look at the changes, then let the session commit.
+The original 23 steps cover product development. Steps 23–30 cover installation and everyday operation. Record implementation evidence and live acceptance separately.
 
 | Part | Steps | You get |
 | --- | --- | --- |
@@ -12,6 +12,7 @@ Twenty-three steps, in order. Each one ends with something you can see working. 
 | R1c: Check out | 11-13 | Drafts, commits and pushes wait for you. R1 done |
 | R2: Work together | 14-20 | Queue, hand-offs, shared record, context search |
 | R3: Conveniences | 21-22 | Start agents from the board, add other agents |
+| Operational readiness | 23–30 | Installation, recovery, daily use and release evidence |
 
 ## How to run a step
 
@@ -382,3 +383,36 @@ The checks below track implementation and local verification. Live acceptance st
 **Done when** a third brand works by adding one folder under `crates/adapters/src` and one test-data folder, with no change to other modules.
 
 > Do step 22 of docs/plan.md. If any other module needs a change, stop and explain why the adapter interface is wrong.
+
+## Operational readiness
+
+### Step 23. Install in one command
+- [x] Check the local toolchain, Compose context, image, private paths and both signatures. Install an isolated, versioned pair and show the hook and login changes before applying them.
+- [ ] Review and install on the intended profiles.
+
+### Step 24. Start at login
+- [x] Start Rancher Desktop when needed, wait for its local engine, bring up the correct database, run migrations and start the board. Exercise repeated starts and service loss.
+- [ ] Verify login with Rancher initially closed.
+
+### Step 25. Signing and permissions
+- [x] Distinguish ad hoc and persistent signing. Document manual identity, Automation, notifications and hook trust.
+- [ ] Verify with the owner's account before daily use.
+
+### Step 26. Agent integration
+- [x] Run isolated simulations for both full adapters, checkout and the optional observer.
+- [ ] Validate real agents from multiple terminals under separate authorization.
+
+### Step 27. Recovery
+- [x] Check service crash and restart, spool recovery, backup and fresh restore.
+- [ ] Record physical reboot and sleep results separately.
+
+### Step 28. Upgrade and rollback
+- [x] Switch matched binaries together, keep the previous pair, refuse settings drift and preserve data on removal. Verify restoration against disposable files.
+
+### Step 29. Reliability
+- [x] Collect bounded local memory and service samples.
+- [ ] Record one full working day and seven days of missed sessions, missed waits and unauthorized releases.
+
+### Step 30. Release and operator guide
+- [x] Produce a verified build with checksums and instructions for install, daily use, recovery, upgrade and removal.
+- [ ] Promote only after the live safety checks pass.

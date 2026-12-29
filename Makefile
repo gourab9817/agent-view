@@ -53,3 +53,25 @@ sign: build
 		codesign --force --timestamp=none --sign "$(SIGN_IDENTITY)" "$$app"; \
 		codesign --verify --strict --verbose "$$app"; \
 	done
+
+.PHONY: prerequisites preflight install upgrade rollback uninstall release
+prerequisites:
+	@set -e; for tool in cargo rustc node pnpm codesign pg_dump pg_restore psql; do \
+		command -v "$$tool" >/dev/null || { echo "Missing $$tool. See instruction/docs/requirements.md"; exit 1; }; \
+	done
+
+preflight: prerequisites sign
+	bin/acb preflight
+
+install upgrade: prerequisites sign
+	bin/acb $@
+
+rollback uninstall:
+	bin/acb $@
+
+release: sign
+	@set -e; name="acb-macos-$$(uname -m)"; out="target/$$name"; \
+	mkdir -p "$$out"; cp bin/acb bin/acb-hook instruction/docs/operations.md "$$out/"; \
+	(cd "$$out" && shasum -a 256 acb acb-hook operations.md > SHA256SUMS && shasum -a 256 -c SHA256SUMS); \
+	tar -C target -czf "target/$$name.tar.gz" "$$name/acb" "$$name/acb-hook" "$$name/operations.md" "$$name/SHA256SUMS"; \
+	(cd target && shasum -a 256 "$$name.tar.gz" > "$$name.tar.gz.sha256" && shasum -a 256 -c "$$name.tar.gz.sha256")

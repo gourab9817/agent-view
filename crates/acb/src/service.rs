@@ -149,6 +149,7 @@ pub async fn serve(home: PathBuf) -> Result<()> {
     supervise(&s, "notify", control::notify);
     supervise(&s, "background", control::discover);
     supervise(&s, "backup", maintenance);
+    supervise(&s, "reliability", crate::reliability::monitor);
     supervise(&s, "work", crate::work::watcher);
     supervise(&s, "api", api::listen);
     tokio::signal::ctrl_c().await?;

@@ -7,21 +7,41 @@ use std::{
     process::Command,
 };
 
-fn profiles() -> Result<(PathBuf, PathBuf)> {
-    let base = PathBuf::from(env::var_os("HOME").ok_or("HOME unset")?);
-    let claude = env::var_os("CLAUDE_CONFIG_DIR")
-        .map(PathBuf::from)
-        .unwrap_or_else(|| base.join(".claude"));
-    let codex = env::var_os("CODEX_HOME")
-        .map(PathBuf::from)
-        .unwrap_or_else(|| base.join(".codex"));
-    if !claude.is_absolute() || !codex.is_absolute() {
-        return Err("Use absolute agent profile paths".into());
+pub(crate) fn profiles(home: &Path) -> Result<(PathBuf, PathBuf)> {
+    let user = PathBuf::from(env::var_os("HOME").ok_or("HOME unset")?);
+    let cc = PathBuf::from(env::var_os("CLAUDE_CONFIG_DIR").ok_or("Choose CLAUDE_CONFIG_DIR")?);
+    let cx = PathBuf::from(env::var_os("CODEX_HOME").ok_or("Choose CODEX_HOME")?);
+    let paths = [home, cc.as_path(), cx.as_path()];
+    if env::var_os("ACB_HOME").is_none()
+        || cc.starts_with(user.join(".claude"))
+        || cx.starts_with(user.join(".codex"))
+        || paths.iter().any(|p| {
+            !p.is_absolute()
+                || p.parent().is_none()
+                || **p == user
+                || p.ancestors().any(|part| part.is_symlink())
+        })
+        || paths.iter().enumerate().any(|(i, p)| {
+            paths
+                .iter()
+                .enumerate()
+                .any(|(j, q)| i != j && p.starts_with(q))
+        })
+        || !cc.is_dir()
+        || !cx.is_dir()
+        || cc.canonicalize()? != cc
+        || cx.canonicalize()? != cx
+    {
+        return Err("Choose explicit, separate personal ACB_HOME, CLAUDE_CONFIG_DIR and CODEX_HOME directories.".into());
     }
-    Ok((claude, codex))
+    Ok((cc, cx))
 }
-fn executable() -> Result<PathBuf> {
-    Ok(env::current_exe()?.with_file_name("acb-hook"))
+fn binary(home: &Path, name: &str) -> Result<PathBuf> {
+    let installed = home.join("current").join(name);
+    if installed.is_file() {
+        return Ok(installed);
+    }
+    Ok(env::current_exe()?.with_file_name(name))
 }
 pub(crate) fn quoted(p: &Path) -> String {
     format!("'{}'", p.to_string_lossy().replace('\'', "'\"'\"'"))
@@ -43,7 +63,7 @@ fn example(brand: &str, home: &Path) -> Result<Value> {
             cmd["command"] = json!(format!(
                 "ACB_HOME={} {} {brand}",
                 quoted(home),
-                quoted(&executable()?)
+                quoted(&binary(home, "acb-hook")?)
             ));
             // This release observes PreToolUse. It has no checkout gate yet.
             if let Some(o) = cmd.as_object_mut() {
@@ -117,7 +137,7 @@ fn escaped(p: &Path) -> String {
         .replace('>', "&gt;")
 }
 fn plist(home: &Path, cc: &Path, cx: &Path, user: &Path) -> Result<Vec<u8>> {
-    let exe = escaped(&env::current_exe()?);
+    let exe = escaped(&binary(home, "acb")?);
     let path = escaped(home);
     let bin = escaped(&user.join(".local/bin"));
     let cc = escaped(cc);
@@ -125,7 +145,8 @@ fn plist(home: &Path, cc: &Path, cx: &Path, user: &Path) -> Result<Vec<u8>> {
     Ok(format!(r#"<?xml version="1.0" encoding="UTF-8"?>
 <plist version="1.0"><dict>
 <key>Label</key><string>local.acb.serve</string>
-<key>ProgramArguments</key><array><string>{exe}</string><string>serve</string></array>
+<key>ProgramArguments</key><array><string>{exe}</string><string>boot</string><string>--start-rancher</string></array>
+<key>ThrottleInterval</key><integer>30</integer>
 <key>EnvironmentVariables</key><dict>
 <key>PATH</key><string>{bin}:/opt/homebrew/bin:/opt/homebrew/opt/postgresql@18/bin:/usr/bin:/bin</string>
 <key>ACB_HOME</key><string>{path}</string>
@@ -148,24 +169,40 @@ fn read_or_empty(path: &Path) -> Result<Vec<u8>> {
     }
 }
 pub fn change(home: &Path, undo: bool) -> Result<()> {
-    let (cc, cx) = profiles()?;
+    let (cc, cx) = profiles(home)?;
+    if home.join("current").is_symlink() {
+        return Err("Use install or uninstall for a managed release.".into());
+    }
     let user = PathBuf::from(env::var_os("HOME").ok_or("HOME missing")?);
-    change_in(home, undo, &cc, &cx, &user, || {
-        let mut line = String::new();
-        io::stdin().read_line(&mut line)?;
-        Ok(line.trim() == "yes")
-    })
+    change_in(home, undo, &cc, &cx, &user, confirm).map(|_| ())
 }
-fn change_in(
+pub(crate) fn confirm() -> Result<bool> {
+    let mut line = String::new();
+    io::stdin().read_line(&mut line)?;
+    Ok(line.trim() == "yes")
+}
+pub(crate) fn change_in(
     home: &Path,
     undo: bool,
     cc: &Path,
     cx: &Path,
     user: &Path,
     confirm: impl FnOnce() -> Result<bool>,
-) -> Result<()> {
+) -> Result<bool> {
     let backup = home.join("hook-backups");
     let manifest = backup.join("manifest.json");
+    if manifest.exists() {
+        let entries: Vec<Value> = serde_json::from_slice(&fs::read(&manifest)?)?;
+        if entries.len() != 3
+            || entries[0]["path"] != json!(cc.join("settings.json"))
+            || ![cx.join("config.toml"), cx.join("hooks.json")]
+                .iter()
+                .any(|path| entries[1]["path"] == json!(path))
+            || entries[2]["path"] != json!(user.join("Library/LaunchAgents/local.acb.serve.plist"))
+        {
+            return Err("Profile selection differs from this installation.".into());
+        }
+    }
     if manifest.exists() != undo {
         if !undo {
             let saved: Vec<Value> = serde_json::from_slice(&fs::read(&manifest)?)?;
@@ -177,7 +214,7 @@ fn change_in(
             }
         }
         println!("No changes needed.");
-        return Ok(());
+        return Ok(true);
     }
     let mut changes = vec![];
     if undo {
@@ -195,7 +232,7 @@ fn change_in(
     } else {
         let config = cx.join("config.toml");
         let inline = config.exists()
-            && fs::read_to_string(&config)?
+            && std::str::from_utf8(&read_or_empty(&config)?)?
                 .parse::<toml_edit::DocumentMut>()?
                 .contains_key("hooks");
         let codex = if inline {
@@ -243,7 +280,7 @@ fn change_in(
     println!("Type yes to apply all changes. Anything else cancels.");
     if !confirm()? {
         println!("Cancelled.");
-        return Ok(());
+        return Ok(false);
     }
     private_dir(home)?;
     private_dir(&backup)?;
@@ -272,13 +309,11 @@ fn change_in(
     }
     if undo {
         fs::remove_file(manifest)?;
-    } else {
-        println!("Run acb up, load the LaunchAgent and review Codex /hooks before use.")
     }
-    Ok(())
+    Ok(true)
 }
 pub fn health(home: &Path, db: bool) -> Value {
-    let hook = executable().ok().filter(|p| p.is_file());
+    let hook = binary(home, "acb-hook").ok().filter(|p| p.is_file());
     let signed = |p: &Path| {
         Command::new("/usr/bin/codesign")
             .args(["--verify", "--strict"])
@@ -311,7 +346,9 @@ pub fn health(home: &Path, db: bool) -> Value {
         .ok()
         .and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok())
         .unwrap_or(json!({}));
-    json!({"failures":failures,"database":db,"hook":hook.is_some(),"signed":hook.as_deref().is_some_and(signed)&&env::current_exe().is_ok_and(|p|signed(&p)),
+    json!({"signing":{"service":env::current_exe().ok().map(|p|crate::ops::signature(&p)),"hook":hook.as_deref().map(crate::ops::signature)},
+    "automation":"Verify Terminal, Ghostty and notification permissions manually.",
+    "failures":failures,"database":db,"hook":hook.is_some(),"signed":hook.as_deref().is_some_and(signed)&&env::current_exe().is_ok_and(|p|signed(&p)),
  "configured":home.join("hook-backups/manifest.json").exists(),"codex_trust":"Review /hooks in Codex. Trust cannot be inferred from the settings file.",
  "ghostty_version":version,"ghostty_supported":ghost,"service":std::os::unix::net::UnixStream::connect(home.join("run/acb.sock")).is_ok()})
 }
@@ -337,6 +374,10 @@ mod tests {
         assert_eq!(fs::read(&one).unwrap(), original);
         assert!(!home.exists());
         run(false, true).unwrap();
+        let job =
+            fs::read_to_string(root.join("Library/LaunchAgents/local.acb.serve.plist")).unwrap();
+        assert!(job.contains("<string>boot</string>") && job.contains("--start-rancher"));
+        assert!(change_in(&home, true, &cx, &cc, &root, || panic!("wrong profiles")).is_err());
         let installed = fs::read(&two).unwrap();
         assert!(
             installed.starts_with(inline),

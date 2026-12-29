@@ -28,8 +28,24 @@ let service;
 try{
  writeFileSync(home+"/config.toml",'[http]\nport='+http+'\n[notify]\nafter_seconds=86400\n');
  acb("up");acb("up");
- service=spawn(bin,["serve"],{env,stdio:["ignore","ignore","inherit"]});
- await until(()=>existsSync(home+"/run/acb.sock"));
+ const boot=async()=>{
+   service=spawn(bin,["boot"],{env,stdio:["ignore","ignore","inherit"]});
+   await until(async()=>existsSync(home+"/run/acb.sock") &&
+     await fetch(url+"/v1/board").then(r=>r.status===401).catch(()=>false));
+ };
+ await boot();
+ await until(()=>existsSync(home+"/samples.json"));
+ const report=JSON.parse(acb("report"));
+ assert.ok(report.samples>=1 && report.peak_service_mib>0 && report.peak_db_mib>0);
+ assert.deepEqual(report.manual_daily_counts,[]);
+ console.log("Verified local memory samples for the service and private database");
+ if(!process.argv.includes("--service-only")){
+   const marker=query("select count(*) from _sqlx_migrations");
+   service.kill("SIGKILL");await once(service,"exit");
+   await boot();
+   assert.equal(query("select count(*) from _sqlx_migrations"),marker);
+   console.log("Abrupt exit and restart with the same migrations passed");
+ }
  assert.equal((await fetch(url+"/v1/board")).status,401);
  assert.equal((await fetch(url+"/v1/login",{method:"POST",headers:{Origin:"https://invalid.test","Content-Type":"application/json"},body:"{}"})).status,403);
  if(!process.argv.includes("--service-only")){
