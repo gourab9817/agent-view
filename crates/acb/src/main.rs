@@ -30,13 +30,17 @@ use std::{
     process::Command,
 };
 fn human() -> Result<()> {
-    if !macos::human_cli(std::process::id() as i32)
-        || env::var_os("CODEX_THREAD_ID").is_some()
-        || env::var_os("CLAUDECODE").is_some()
-    {
-        return Err("Open from a separate human terminal".into());
-    }
-    Ok(())
+    let reason = if env::var_os("CODEX_THREAD_ID").is_some() {
+        "CODEX_THREAD_ID is present"
+    } else if env::var_os("CLAUDECODE").is_some() {
+        "CLAUDECODE is present"
+    } else {
+        match macos::human_cli(std::process::id() as i32) {
+            Ok(()) => return Ok(()),
+            Err(reason) => reason,
+        }
+    };
+    Err(format!("Open from a separate human terminal ({reason}).").into())
 }
 fn human_request(dir: &Path, path: &str, body: &str) -> Result<serde_json::Value> {
     human()?;
@@ -143,10 +147,10 @@ async fn run(cmd: &str) -> Result<()> {
                 Ok(db) => db.ready().await,
                 Err(_) => false,
             };
-            println!(
-                "{}",
-                serde_json::to_string_pretty(&setup::health(&home, ready))?
-            );
+            let mut health = setup::health(&home, ready);
+            health["login_check"] =
+                serde_json::json!(human().map_or_else(|e| e.to_string(), |_| "ready".to_owned()));
+            println!("{}", serde_json::to_string_pretty(&health)?);
             Ok(())
         }
         "version" => {

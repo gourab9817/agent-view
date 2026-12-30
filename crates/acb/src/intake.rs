@@ -79,7 +79,7 @@ async fn handle(s: Shared, mut stream: UnixStream) -> Result<()> {
     let peer = macos::peer(stream.as_raw_fd()).ok_or("unverified socket")?;
     let (path, raw) = timeout(Duration::from_secs(2), request(&mut stream)).await??;
     if path == "/launch-input" {
-        if !macos::human_cli(peer) {
+        if macos::human_cli(peer).is_err() {
             return Err("human terminal required".into());
         }
         let key = raw["key"].as_str().ok_or("missing key")?;
@@ -92,7 +92,7 @@ async fn handle(s: Shared, mut stream: UnixStream) -> Result<()> {
         return respond(&mut stream, &json!({"prompt":prompt})).await;
     }
     if path == "/open" {
-        if !macos::human_cli(peer) {
+        if macos::human_cli(peer).is_err() {
             return Err("agent cannot log in".into());
         }
         let code = s.auth.lock().await.issue();

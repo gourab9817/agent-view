@@ -74,31 +74,72 @@ pub fn tty(pid: i32) -> Option<String> {
     let path = format!("/dev/ttys{:03}", dev & 0xffffff);
     (std::fs::metadata(&path).ok()?.rdev() == dev).then_some(path)
 }
-/// An incomplete ancestor chain is never evidence of a human launch.
-pub fn human_cli(pid: i32) -> bool {
-    let Some((mut parent, _, name)) = process(pid) else {
-        return false;
+// Apple Terminal can have a system-owned login ancestor. The full BSD
+// record is restricted to the same user. For parents we need only PID and name.
+fn parent_info(pid: i32) -> Option<(i32, String)> {
+    if pid <= 1 {
+        return None;
+    }
+    let mut buf = MaybeUninit::<libc::proc_bsdshortinfo>::uninit();
+    let size = size_of::<libc::proc_bsdshortinfo>() as i32;
+    // SAFETY: the flavor and buffer have the same C layout. Inspect only a full record.
+    let n = unsafe {
+        libc::proc_pidinfo(
+            pid,
+            libc::PROC_PIDT_SHORTBSDINFO,
+            0,
+            buf.as_mut_ptr().cast(),
+            size,
+        )
     };
-    if name != "acb" {
-        return false;
+    if n != size {
+        return None;
     }
-    for _ in 0..64 {
-        if parent == 1 {
-            return true;
-        }
-        let Some((next, _, comm)) = process(parent) else {
-            return false;
-        };
-        if crate::brands::by_process(&comm).is_some()
-            || comm.to_lowercase().contains("claude")
-            || comm.to_lowercase().contains("codex")
-        {
-            return false;
-        }
-        parent = next;
+    let row = unsafe { buf.assume_init() };
+    if row.pbsi_pid != pid as u32 {
+        return None;
     }
-    false
+    let bytes = row
+        .pbsi_comm
+        .iter()
+        .take_while(|c| **c != 0)
+        .map(|c| *c as u8)
+        .collect();
+    Some((row.pbsi_ppid as i32, String::from_utf8(bytes).ok()?))
 }
+
+/// Require the original same-user CLI identity and a complete non-agent ancestry.
+pub fn human_cli(pid: i32) -> Result<(), &'static str> {
+    let (parent, _, name) = process(pid).ok_or("macOS could not verify the calling process")?;
+    if name != "acb" {
+        return Err("the calling process is not acb");
+    }
+    check_parents(parent, parent_info)
+}
+
+fn check_parents(
+    mut pid: i32,
+    lookup: impl Fn(i32) -> Option<(i32, String)>,
+) -> Result<(), &'static str> {
+    for _ in 0..64 {
+        if pid == 1 {
+            return Ok(());
+        }
+        let (next, name) = lookup(pid)
+            .filter(|(_, name)| !name.is_empty())
+            .ok_or("macOS could not verify the terminal ancestry")?;
+        let lower = name.to_ascii_lowercase();
+        if crate::brands::by_process(&name).is_some()
+            || lower.contains("claude")
+            || lower.contains("codex")
+        {
+            return Err("an agent is in the terminal ancestry");
+        }
+        pid = next;
+    }
+    Err("the terminal ancestry exceeded the verification limit")
+}
+
 pub fn hour(epoch: u64) -> u64 {
     let mut tm = MaybeUninit::<libc::tm>::uninit();
     // SAFETY: localtime_r fills tm before returning a non-null pointer.
@@ -107,5 +148,33 @@ pub fn hour(epoch: u64) -> u64 {
             return 0;
         }
         tm.assume_init().tm_hour as u64
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn short_record_matches_own_full_record() {
+        let pid = std::process::id() as i32;
+        let (parent, _, name) = process(pid).unwrap();
+        assert_eq!(parent_info(pid), Some((parent, name)));
+    }
+    #[test]
+    fn terminal_login_is_traversed_and_never_trusted_as_an_endpoint() {
+        let chain = |last: &str| {
+            check_parents(4, |pid| match pid {
+                4 => Some((3, "zsh".into())),
+                3 => Some((2, "login".into())),
+                2 => Some((1, last.into())),
+                _ => None,
+            })
+        };
+        assert!(chain("Terminal").is_ok());
+        for name in ["codex", "Claude", "opencode", ""] {
+            assert!(chain(name).is_err());
+        }
+        assert!(check_parents(2, |_| None).is_err());
+        assert!(check_parents(2, |pid| Some((pid, "zsh".into()))).is_err());
     }
 }

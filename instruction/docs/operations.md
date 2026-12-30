@@ -36,6 +36,12 @@ Check service, database, signatures, hook and module failures. Review Codex /hoo
 
 The default signature is temporary ad hoc. For a stable identity the owner can create a code-signing certificate named ACB Local in Keychain Access and use `make install SIGN_IDENTITY="ACB Local"` and the same identity for upgrades. Verify the reported signature type. Only the owner should grant Notifications and per-terminal Automation permissions. Verify Ghostty 1.4 or newer before testing pane selection.
 
+### If Apple Terminal cannot open the dashboard
+
+Read the login_check field from `bin/acb doctor` in the same personal terminal as `bin/acb open`. A ready result means the CLI check passed. The service checks the caller independently. Both processes must use the updated executable. After updating a foreground trial, stop the old foreground service with Ctrl-C and restart `bin/acb boot` using the same ACB_HOME. Leave the database running.
+
+If login_check names an agent environment variable or agent ancestor, use a fresh personal Apple Terminal window launched independently of the agent. Preserve the safety checks. For an unresolved lookup failure, report just the login_check message. An unmanaged hook or an older Ghostty version does not block dashboard login.
+
 ## 26–27 · Acceptance and recovery
 
 Use the repository's isolated tests first. Run `make check`, `make test-hook`, `make test-work`, `make test-storage`, `make test-board` and `make test-db`. The storage test creates a disposable database, forces the service to exit, restarts it, interrupts PostgreSQL for a minute, compares all 1,000 event IDs and restores a dump into a fresh database.

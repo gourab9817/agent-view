@@ -4,12 +4,18 @@ fn agent_login_is_refused() {
     for var in ["CODEX_THREAD_ID", "CLAUDECODE"] {
         let output = std::process::Command::new(env!("CARGO_BIN_EXE_acb"))
             .arg("open")
-            .env(var, "test")
+            .env(var, "fixture-marker-value")
             .env("ACB_HOME", std::env::temp_dir())
             .output()
             .unwrap();
         assert!(!output.status.success());
-        assert!(String::from_utf8_lossy(&output.stderr).contains("separate human terminal"));
+        let message = String::from_utf8_lossy(&output.stderr);
+        assert!(message.contains("separate human terminal"));
+        assert!(
+            message.contains("CODEX_THREAD_ID is present")
+                || message.contains("CLAUDECODE is present")
+        );
+        assert!(!message.contains("fixture-marker-value"));
     }
 }
 

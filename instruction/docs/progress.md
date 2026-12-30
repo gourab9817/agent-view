@@ -1,5 +1,9 @@
 # Progress
 
+## 2026-12-30 — Apple Terminal dashboard login
+
+The CLI and socket service now use short macOS process records for parent checks. Full records can be unavailable for a system-owned login helper. The caller still needs a same-user acb process and a complete non-agent chain. Doctor reports the local login check without exposing identifiers or environment values. Regression tests cover the native record format, simulated login ancestry, agent parents and incomplete chains. Confirm the actual dashboard launch after restarting the foreground service. See [troubleshooting](operations.md#if-apple-terminal-cannot-open-the-dashboard).
+
 ## 2026-12-30 — R1c review and delivery
 
 Implemented the four requested items and updated [the handoff](handoff.md). A waiting call can resume in place. Late decisions are queued for a verified channel, idle terminal or manual notice. Protection lists per-card evidence and revocable single-action exemptions. The ledger blocks stale or unresolved repeats. The [operator guide](operations.md#checkout-review) explains defaults. This entry supersedes the earlier manual-retry notes. Real-agent activation and reliability sign-off remain open.
