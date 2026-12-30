@@ -122,7 +122,7 @@ async fn handle(s: Shared, mut stream: UnixStream) -> Result<()> {
 }
 // Release only a matching, committed publication. Ordinary tools retain the
 // existing run-stop check. Spool replay has no path to a release decision.
-async fn before_tool(s: &Shared, no: i64, event: &Value) -> Result<Value> {
+async fn before_tool(s: &Shared, no: i64, event: &Value, resume: Option<&Value>) -> Result<Value> {
     let denied = json!({"v":1,"decision":"deny"});
     if s.waking().await {
         return Ok(denied);
@@ -155,6 +155,18 @@ async fn before_tool(s: &Shared, no: i64, event: &Value) -> Result<Value> {
         request["version"] = json!(version);
         body["files"] = json!(files);
     }
+    request["simple"] = json!(
+        names.len() == 1
+            && acb_core::checkout::simple(
+                detail["tool"].as_str().unwrap_or(""),
+                &detail["input"],
+                names[0]
+            )
+    );
+    if let Some(held) = resume {
+        request["resume"] = held["id"].clone();
+        request["fingerprint"] = held["fingerprint"].clone();
+    }
     request["body"] = json!(serde_json::to_string_pretty(&body)?);
     mask(&mut request);
     if request.to_string().contains("[masked]") {
@@ -164,10 +176,50 @@ async fn before_tool(s: &Shared, no: i64, event: &Value) -> Result<Value> {
     Ok(
         if result["decision"] == "release" && result["publication"].is_number() {
             json!({"v":1,"decision":"release"})
+        } else if result["id"].is_number() {
+            json!({"v":1,"decision":"deny","id":result["id"],"fingerprint":result["fingerprint"]})
         } else {
             denied
         },
     )
+}
+
+// The socket stays open only after the draft has committed. A timeout, disconnect
+// or any state other than the exact approved revision leaves the denial intact.
+async fn wait_for_review(
+    s: &Shared,
+    stream: &mut UnixStream,
+    no: i64,
+    event: &Value,
+    held: &Value,
+) -> Result<Option<Value>> {
+    let mut changes = s.activity.subscribe();
+    stream.write_all(b"HTTP/1.1 102 Processing\r\n\r\n").await?;
+    let mut eof = [0u8; 1];
+    loop {
+        let state = s.store.work(Some(no), "hook.wait", held).await?;
+        match state["state"].as_str() {
+            Some("approved") => {
+                let _guard = s.ingest.lock().await;
+                if !crate::delivery::clear(s)
+                    || excluded(&s.home, event["cwd"].as_str().unwrap_or(""))
+                {
+                    return Ok(Some(held.clone()));
+                }
+                return before_tool(s, no, event, Some(held)).await.map(Some);
+            }
+            Some("held") => {}
+            _ => return Ok(Some(held.clone())),
+        }
+        tokio::select! {
+            _=stream.read(&mut eof)=>return Ok(None),
+            _=changes.changed()=>{},
+            _=sleep(Duration::from_secs(1))=>{}
+        }
+        if s.activity.receiver_count() <= 1 || s.waking().await {
+            return Ok(Some(held.clone()));
+        }
+    }
 }
 
 pub(crate) async fn receive(s: Shared, mut stream: UnixStream, mut raw: Value) -> Result<()> {
@@ -175,6 +227,7 @@ pub(crate) async fn receive(s: Shared, mut stream: UnixStream, mut raw: Value) -
     if excluded(&s.home, raw["input"]["cwd"].as_str().unwrap_or("")) {
         return respond(&mut stream, &none).await;
     }
+    crate::delivery::capture(&s, &mut raw).await;
     mask(&mut raw["input"]);
     let mut event = acb_adapters::adapt(&raw)?;
     let pre = event["type"] == "tool.started";
@@ -209,13 +262,44 @@ pub(crate) async fn receive(s: Shared, mut stream: UnixStream, mut raw: Value) -
     }
     if pre {
         let mut reply = json!({"v":1,"decision":"deny"});
-        if let Some(no) = result["no"].as_i64()
-            && let Ok(Ok(value)) =
-                timeout(Duration::from_millis(2400), before_tool(&s, no, &event)).await
+        let Some(no) = result["no"].as_i64() else {
+            return respond(&mut stream, &reply).await;
+        };
+        if let Ok(Ok(value)) = timeout(
+            Duration::from_millis(2400),
+            before_tool(&s, no, &event, None),
+        )
+        .await
         {
             reply = value;
         }
+        let wait = number(&*s.config.read().await, "checkout", "wait_seconds", 90).min(530);
         s.changed();
+        if wait > 0
+            && raw["wait_checkout"] == true
+            && s.activity.receiver_count() > 0
+            && let Some(id) = reply["id"].as_i64()
+        {
+            let mut waiting = s.waiting.lock().await;
+            if waiting.contains_key(&id) {
+                return respond(&mut stream, &reply).await;
+            }
+            waiting.insert(id, RealClock.now_ms() + wait * 1000);
+            drop(waiting);
+            drop(serial);
+            let outcome = timeout(
+                Duration::from_secs(wait),
+                wait_for_review(&s, &mut stream, no, &event, &reply),
+            )
+            .await;
+            s.waiting.lock().await.remove(&id);
+            s.changed();
+            match outcome {
+                Ok(Ok(None)) => return Ok(()),
+                Ok(Ok(Some(value))) => reply = value,
+                _ => {}
+            }
+        }
         return respond(&mut stream, &reply).await;
     }
     if answered

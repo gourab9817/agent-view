@@ -1,5 +1,7 @@
 # The page
 
+**Checkout review** lives on agent cards and under Work → Drafts. The Protection panel at `/protection` shows hook health, dated observations by card and action, current exceptions and their revocation controls. Blocked is evidence of a hold. Only seen flags a post-tool observation without a matching release. Not detected covers missing or changed hooks and observers. Not tested means evidence is insufficient. Review native CLI trust separately.
+
 One page, used all day beside your terminals. It answers one question first: **who needs me?** Open `mockups/board.html` and `mockups/checkout.html` in a browser to see the target.
 
 ## Screens
@@ -11,14 +13,14 @@ One page, used all day beside your terminals. It answers one question first: **w
 | Board, by ticket | `/tickets` | R1 | One row per ticket, with its agents |
 | Waiting | `/waiting` | R1 | Every request and draft, longest wait first |
 | Agent | `/a/A41` | R1 | Three facts, tools, timeline, context versions |
-| Draft | `/d/D12` | R1 | Exact text, destination, Approve, Ask for changes, Discard |
+| Draft | Agent card or Work → Drafts | R1 | Exact input, destination, approval, change request, delivery state and publication reconciliation |
 | Protection | `/protection` | R1 | How well each outside action is covered |
 | Health and settings | `/settings` | R1 | Checks with fixes, quiet hours, folders |
 | Catch-up | `/today` | R2 | What changed since your last visit |
 | Tasks | `/tasks` | R2 | Queue, chains, limits, emergency stop |
 | Search | `/search` | R2 | Summaries and context versions |
 
-Agent, Draft and Waiting open as a panel beside the board, so you never lose your place. Each has its own address, so it can be reloaded.
+Agent and Waiting open beside the board. Open a held draft through its card or the Work panel.
 
 ## Layout rules
 

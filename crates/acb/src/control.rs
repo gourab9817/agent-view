@@ -48,11 +48,15 @@ const NOTIFY: &str = r#"on run argv
 display notification (item 1 of argv) with title "Agent Control Board"
 end run"#;
 pub(crate) async fn script(source: &str, arg: &str) -> Result<()> {
+    script_args(source, &[arg]).await
+}
+pub(crate) async fn script_args(source: &str, args: &[&str]) -> Result<()> {
     let result = timeout(
         Duration::from_secs(8),
         Command::new("/usr/bin/osascript")
             .kill_on_drop(true)
-            .args(["-e", source, "--", arg])
+            .args(["-e", source, "--"])
+            .args(args)
             .output(),
     )
     .await??;

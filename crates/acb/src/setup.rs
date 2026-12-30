@@ -305,6 +305,57 @@ pub(crate) fn change_in(
     }
     Ok(true)
 }
+// A manifest alone does not establish that a hook is present or trusted.
+fn hook_files(home: &Path, cc: &Path, cx: &Path) -> Value {
+    let backup = home.join("hook-backups");
+    let mut status = json!({"claude_code":"missing","codex":"missing"});
+    let Ok(bytes) = read_or_empty(&backup.join("manifest.json")) else {
+        return status;
+    };
+    let Ok(rows) = serde_json::from_slice::<Vec<Value>>(&bytes) else {
+        return status;
+    };
+    for (n, brand) in ["claude_code", "codex"].iter().enumerate() {
+        let Some(path) = rows.get(n).and_then(|r| r["path"].as_str()).map(Path::new) else {
+            continue;
+        };
+        if (n == 0 && path != cc.join("settings.json"))
+            || (n == 1 && path != cx.join("config.toml") && path != cx.join("hooks.json"))
+        {
+            continue;
+        }
+        let Ok(actual) = read_or_empty(path) else {
+            continue;
+        };
+        if actual.is_empty() {
+            continue;
+        }
+        status[brand] = json!(if read_or_empty(&backup.join(format!("{n}.after")))
+            .is_ok_and(|saved| saved == actual)
+            && String::from_utf8_lossy(&actual).contains("--pre")
+        {
+            "configured"
+        } else {
+            "changed"
+        });
+    }
+    status
+}
+pub fn hooks(home: &Path) -> Value {
+    let unavailable = |reason: &str| json!({"claude_code":reason,"codex":reason});
+    if !home.join("hook-backups/manifest.json").is_file() {
+        return unavailable("unmanaged");
+    }
+    let Ok((cc, cx)) = profiles(home) else {
+        return unavailable("unverified");
+    };
+    let path = home.join("current/acb-hook");
+    if !path.is_file() || crate::ops::signature(&path) == "invalid" {
+        return unavailable("missing");
+    }
+    hook_files(home, &cc, &cx)
+}
+
 pub fn health(home: &Path, db: bool) -> Value {
     let hook = binary(home, "acb-hook").ok().filter(|p| p.is_file());
     let signed = |p: &Path| {
@@ -339,7 +390,7 @@ pub fn health(home: &Path, db: bool) -> Value {
         .ok()
         .and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok())
         .unwrap_or(json!({}));
-    json!({"signing":{"service":env::current_exe().ok().map(|p|crate::ops::signature(&p)),"hook":hook.as_deref().map(crate::ops::signature)},
+    json!({"checkout_hooks":hooks(home),"signing":{"service":env::current_exe().ok().map(|p|crate::ops::signature(&p)),"hook":hook.as_deref().map(crate::ops::signature)},
     "automation":"Verify Terminal, Ghostty and notification permissions manually.",
     "failures":failures,"database":db,"hook":hook.is_some(),"signed":hook.as_deref().is_some_and(signed)&&env::current_exe().is_ok_and(|p|signed(&p)),
  "configured":home.join("hook-backups/manifest.json").exists(),"codex_trust":"Review /hooks in Codex. Trust cannot be inferred from the settings file.",
@@ -371,6 +422,8 @@ mod tests {
             fs::read_to_string(root.join("Library/LaunchAgents/local.acb.serve.plist")).unwrap();
         assert!(job.contains("<string>boot</string>") && job.contains("--start-rancher"));
         assert!(change_in(&home, true, &cx, &cc, &root, || panic!("wrong profiles")).is_err());
+        assert_eq!(hook_files(&home, &cc, &cx)["claude_code"], "configured");
+        assert_eq!(hook_files(&home, &cc, &cx)["codex"], "configured");
         let installed = fs::read(&two).unwrap();
         assert!(
             installed.starts_with(inline),
@@ -379,6 +432,10 @@ mod tests {
         );
         assert!(fs::read_to_string(&one).unwrap().contains("my-plugin"));
         change_in(&home, false, &cc, &cx, &root, || panic!("prompted twice")).unwrap();
+        fs::write(&two, b"# later edits").unwrap();
+        assert_eq!(hook_files(&home, &cc, &cx)["codex"], "changed");
+        fs::remove_file(&two).unwrap();
+        assert_eq!(hook_files(&home, &cc, &cx)["codex"], "missing");
         fs::write(&two, b"# later edits").unwrap();
         assert!(run(true, true).is_err());
         fs::write(&two, installed).unwrap();

@@ -38,7 +38,7 @@ Every hook gets one JSON object on standard input.
 
 **Tool names.** Shell is `Bash` in both. MCP tools are `mcp__<server>__<tool>` in both. File edits are `Write` and `Edit` in Claude Code, and `apply_patch` in Codex.
 
-**What `acb-hook` adds:** a new event key, the time, `tty`, `TERM_PROGRAM`, and in Claude Code the message channel's address and token (`CLAUDE_CODE_MESSAGING_SOCKET`, `CLAUDE_CODE_MESSAGING_TOKEN`). The token is kept in the service's memory only.
+**What `acb-hook` adds** includes the event key, timestamp, terminal and process identity. With checkout.messages enabled, Claude Code channel details travel in a separate field to the local service. The hook omits them from the spool and the service removes them before persisting any event. The channel is pinned to the peer PID and birth time.
 
 **What the service does not believe:** who is calling. It asks macOS for the process number behind the socket and follows its parents to a known Claude Code or Codex process. If that process belongs to another session than the event says, the event is refused and logged.
 
@@ -67,7 +67,7 @@ Print nothing and exit 0 unless a decision is needed.
 {"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny", "permissionDecisionReason": "Action blocked. Check the board and wait for approval. Do not try another route."}}
 ```
 
-Review the held call on the card or in Work → Drafts. After approval, retry the exact input in the same session. A matched release prints nothing, preserving the agent's own permission checks. The agent may ask again. Automatic go-ahead delivery is pending.
+Review the held call on the card or in Work → Drafts. Approval during the connected wait rechecks the fingerprint and resumes the original call once. A matched release prints nothing, preserving native permissions. For later approval, see [delivery behavior](operations.md#checkout-review).
 
 Setup tags PreToolUse commands with `--pre` so unreadable input fails closed. The hook classifies the original input before masking. The service rechecks the masked event and refuses a masked checkout. Offline replay records events only. An offline refusal does not create a live draft. Retry once the service returns.
 
@@ -109,7 +109,7 @@ Used to deliver a go-ahead or a next prompt. [The channel is documented](https:/
 - Claude reads it between tool calls, or starts a new turn when idle.
 - It arrives as a message from another session. It cannot approve anything and cannot run commands such as `/compact`.
 - A session that skips permission prompts may hold it for your approval. A setting, `crossSessionInbound`, can refuse it.
-- No reply says "delivered". Success means a new event from that session within 10 seconds. If none comes, use the next way.
+- The channel has no positive acknowledgement. A wire error or a send without fresh activity for ten seconds is uncertain. Never send a second notice automatically after a potentially successful write. A missing or unusable channel before the write can fall back to a uniquely identified idle terminal or manual copy.
 
 ## Background sessions
 
@@ -119,7 +119,7 @@ Used to deliver a go-ahead or a next prompt. [The channel is documented](https:/
 
 | Hook | Our setting | Our own limit | When the agent's limit is reached |
 | --- | --- | --- | --- |
-| PreToolUse | 600 s | 3 s socket read, then deny listed calls | **Codex lets the tool run.** Claude Code does too, unless `onFailure` is `block` |
+| PreToolUse | 600 s | 3 s for the initial response. HTTP 102 extends the hook budget to 540 s. The service wait is capped at 530 s | A missing hook or agent-side timeout can let the call run |
 | PermissionRequest | 600 s | 540 s, then no decision | Normal terminal prompt expected; T1 confirms |
 | PreCompact | 10 s | 5 s | Compaction continues |
 | Codex SessionEnd, Interrupt | 3 s, the most allowed | 1 s | Ignored |

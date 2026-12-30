@@ -6,6 +6,7 @@ import { api, elapsed, oldest, type Card, type Board } from "./board";
 import { BoardView } from "./BoardView";
 import { Detail, Panel, Preferences, type Change } from "./Panels";
 import { Launch } from "./Launch";
+import { Protection, type ProtectionData } from "./Protection";
 import { Work } from "./Work";
 import { examples } from "./examples";
 
@@ -23,12 +24,16 @@ export function App(){
   const query=useQuery({queryKey:["board"],queryFn:()=>api<Board>("board"),enabled:!preview,
     refetchInterval:q=>q.state.data?.offline||lost?5000:false});
   const data=query.data;
+  const coverage=useQuery({queryKey:["protection"],queryFn:()=>api<ProtectionData>("protection"),
+    enabled:!preview&&!!data&&!data.offline&&!lost,refetchInterval:15000});
+  const report=coverage.data;
+  const gaps=report?.brands?.filter(b=>b.controls&&report.hooks[b.id]!=="configured").map(b=>b.label);
   const cards=preview?examples:data?.cards??[];
   const disabled=preview||!data||data.offline||lost||!!query.error;
   const waiting=cards.filter(c=>c.request||c.column.startsWith("waiting")).sort(oldest);
   const requests=waiting.filter(c=>c.request||c.column==="waiting_for_response");
   const card=cards.find(c=>"/a/"+c.agent===path);
-  const panel=path==="/launch"||path==="/tasks"||path==="/jump"||path.startsWith("/a/")||path==="/waiting"||path==="/settings";
+  const panel=path==="/protection"||path==="/launch"||path==="/tasks"||path==="/jump"||path.startsWith("/a/")||path==="/waiting"||path==="/settings";
   const boardPath=ticket?"/tickets":"/";
   function navigate(next:string){
     if(next!==path)history.pushState(null,"",preview?"#"+next:next);
@@ -39,6 +44,7 @@ export function App(){
   function refresh(){
     setPending(0);
     void client.invalidateQueries({queryKey:["work"]});
+    if(location.pathname==="/protection")void client.invalidateQueries({queryKey:["protection"]});
     void client.invalidateQueries({queryKey:["board"]});
     void client.invalidateQueries({queryKey:["history"]});
   }
@@ -46,6 +52,7 @@ export function App(){
     mutationFn:({url,body,method}:{url:string;body:unknown;method:string})=>api(url,data?.token,body,method),
     onSettled:(_,err,args)=>{
       refresh();
+      if(args.url.startsWith("work/exemption."))void client.invalidateQueries({queryKey:["protection"]});
       if(args.url==="settings")void client.invalidateQueries({queryKey:["settings"]});
       if(!err&&args.url.startsWith("requests/"))navigate("/waiting");
     }
@@ -118,6 +125,7 @@ export function App(){
         <button aria-pressed={!ticket} onClick={()=>navigate("/")}><Columns3 size={15}/>Agents</button>
         <button aria-pressed={ticket} onClick={()=>navigate("/tickets")}><Ticket size={15}/>Tickets</button>
         {!preview&&<button disabled={!data} onClick={()=>navigate("/tasks")}>Work</button>}
+        {!preview&&<button aria-pressed={path==="/protection"} disabled={!data} onClick={()=>navigate("/protection")}>Protection</button>}
       </nav>
       <span className="status"><i className={disabled?"":"online"}/>{preview?"Preview":disabled?"Disconnected":"Live"}</span>
       <button aria-label="Health and settings" disabled={preview||!data} onClick={()=>navigate("/settings")}><Settings2 size={17}/></button>
@@ -132,6 +140,8 @@ export function App(){
       {query.error&&<p role="alert">{query.error.message} <button onClick={refresh}>Retry</button></p>}
       {(lost||data?.offline)&&<p role="alert">Showing the last update. Changes are paused until the connection returns.</p>}
       {Object.keys(data?.failures??{}).map(part=><p role="alert" key={part}>{part} keeps restarting. Check health and settings.</p>)}
+      {coverage.error&&<p role="alert">Protection could not be verified. Check the service.</p>}
+      {!!gaps?.length&&<p role="alert">Checkout hooks missing or unverified for {gaps.join(", ")}. Review Protection before running outside actions.</p>}
       {!panel&&error}
       <div onMouseOver={e=>{hover.current=!!(e.target as Element).closest(".agent")}} onMouseOut={e=>{
         if(!(e.relatedTarget instanceof Element&&e.relatedTarget.closest(".agent"))){hover.current=false;if(pending)refresh()}
@@ -141,10 +151,10 @@ export function App(){
       {ticket&&cards.length===0&&<p>No tickets yet.</p>}
       <footer><kbd>J</kbd><kbd>K</kbd> Move through waiting cards <kbd>Enter</kbd> Open <kbd>⌘ K</kbd> Jump to</footer>
     </main>
-    {panel&&<Panel key={path} title={path==="/launch"?"Start agent":path==="/tasks"?"Ticket work":path==="/jump"?"Jump to":title} close={()=>navigate(boardPath)}>
+    {panel&&<Panel key={path} title={path==="/protection"?"Checkout protection":path==="/launch"?"Start agent":path==="/tasks"?"Ticket work":path==="/jump"?"Jump to":title} close={()=>navigate(boardPath)}>
       {error}
       {disabled&&<p className="notice">{preview?"Read-only preview":"Changes paused. Reconnect before taking action."}</p>}
-      {path==="/launch"&&!preview?<Launch token={data?.token??""} cards={cards} disabled={disabled} open={open}/>:path==="/tasks"?<Work cards={cards} change={change} disabled={disabled||mutation.isPending}/>:path==="/jump"?<Jump cards={cards} go={navigate}/>:path==="/waiting"?<section>
+      {path==="/protection"?(report?.brands?<Protection report={report} cards={cards} disabled={disabled||!!coverage.error||mutation.isPending} change={change}/>:<p role="status">{coverage.error?.message??"Checking hooks…"}</p>):path==="/launch"&&!preview?<Launch token={data?.token??""} cards={cards} disabled={disabled} open={open}/>:path==="/tasks"?<Work cards={cards} change={change} disabled={disabled||mutation.isPending}/>:path==="/jump"?<Jump cards={cards} go={navigate}/>:path==="/waiting"?<section>
         {!waiting.length&&"All caught up."}
         {waiting.map(c=><button className="wait-row" key={c.no} data-card={c.agent} onClick={()=>open(c)}>
           <span>{c.agent} · {c.name}<small>{c.request?.tool||c.request?.detail.message||c.execution}</small>

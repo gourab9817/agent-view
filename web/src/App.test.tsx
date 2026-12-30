@@ -1,5 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test } from "vitest";
+import { level,Protection } from "./Protection";
 import { Drafts } from "./Work";
 import { BoardView } from "./BoardView";
 import { groups, risky, elapsed } from "./board";
@@ -36,4 +37,20 @@ test("intercepted drafts show the exact retry instead of editing the tool input"
  expect(html).toContain("retry the exact tool call");
  expect(html).toContain("Approve displayed revision");
  expect(html).not.toContain("Save revision");
+});
+
+test("protection distinguishes missing hooks, observations and card exemptions",()=>{
+ const blocked={no:42,brand:"codex",level:"blocked" as const,action:"git.commit",at:"2026-01-01"};
+ expect(level("configured",true,[blocked])).toBe("Blocked");
+ expect(level("configured",true,[blocked,{...blocked,level:"seen"}])).toBe("Only seen");
+ expect(level("missing",true,[blocked])).toBe("Not detected");
+ expect(level("configured",true,[])).toBe("Not tested");
+ const report={hooks:{codex:"configured"},brands:[{id:"codex",label:"Codex",controls:true}],
+   evidence:[blocked],actions:["git.commit","git.push"],exemptions:[{id:1,owner_no:42,action:"git.push"}],
+   wait_seconds:90,messages:false,typing:false};
+ const html=renderToStaticMarkup(<Protection report={report} cards={examples} disabled change={()=>{}}/>);
+ expect(html).toContain("Blocked");
+ expect(html).toContain("Not tested");
+ expect(html).toContain("Revoke exemption");
+ expect(html).toContain("fieldset disabled");
 });

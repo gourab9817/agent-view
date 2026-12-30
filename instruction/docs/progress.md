@@ -1,5 +1,9 @@
 # Progress
 
+## 2026-12-30 — R1c review and delivery
+
+Implemented the four requested items and updated [the handoff](handoff.md). A waiting call can resume in place. Late decisions are queued for a verified channel, idle terminal or manual notice. Protection lists per-card evidence and revocable single-action exemptions. The ledger blocks stale or unresolved repeats. The [operator guide](operations.md#checkout-review) explains defaults. This entry supersedes the earlier manual-retry notes. Real-agent activation and reliability sign-off remain open.
+
 ## 2026-12-30 — R1c interception and local review
 
 Both binaries now share the checkout policy. The hook denies recognized actions offline. The service holds a draft, requires exact approval and records one release on retry. Automatic drafts show the original tool input and Git status when available. The database correlates receipts by actor, tool and call ID. The [results](results.md) and [handoff](handoff.md) separate these checks from live acceptance. This supersedes the 29 December matcher notes. Manual retry, missing-hook detection, supported tool coverage and delivery verification still need attention.

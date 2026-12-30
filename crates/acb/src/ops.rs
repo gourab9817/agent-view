@@ -219,8 +219,6 @@ pub fn manage(home: &Path, cmd: &str) -> Result<()> {
 
 impl Installer {
     fn apply(&self, home: &Path, cmd: &str, user: &Path, cc: &Path, cx: &Path) -> Result<()> {
-        let launch = user.join("Library/LaunchAgents/local.acb.serve.plist");
-        let manifest = home.join("hook-backups/manifest.json");
         private_dir(home)?;
         if home.canonicalize()? != home || cc.canonicalize()? != cc || cx.canonicalize()? != cx {
             return Err("Use existing canonical profile directories.".into());
@@ -229,6 +227,22 @@ impl Installer {
         let lock = fs::File::create(home.join("install.lock"))?;
         lock.try_lock()
             .map_err(|_| "An install is already in progress.")?;
+        let result = self.apply_locked(home, cmd, user, cc, cx);
+        // Explicitly unlock before returning even when another thread is spawning a child.
+        lock.unlock()?;
+        result
+    }
+
+    fn apply_locked(
+        &self,
+        home: &Path,
+        cmd: &str,
+        user: &Path,
+        cc: &Path,
+        cx: &Path,
+    ) -> Result<()> {
+        let launch = user.join("Library/LaunchAgents/local.acb.serve.plist");
+        let manifest = home.join("hook-backups/manifest.json");
         let current = selected(home, "current")?;
         let previous = selected(home, "previous")?;
         if cmd == "uninstall" {
@@ -360,6 +374,10 @@ mod tests {
         };
         let run = |ops: &Installer, cmd| ops.apply(&home, cmd, &root, &cc, &cx);
         run(&ops, "install").unwrap();
+        let competing = fs::File::open(home.join("install.lock")).unwrap();
+        competing.try_lock().unwrap();
+        assert!(run(&ops, "upgrade").is_err());
+        competing.unlock().unwrap();
         let first = selected(&home, "current").unwrap().unwrap();
         let hooks = fs::read_to_string(cc.join("settings.json")).unwrap();
         assert!(hooks.contains("/current/acb-hook"));

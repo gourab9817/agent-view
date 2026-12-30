@@ -246,7 +246,10 @@ If a step grows too large, split it and keep the "Done when" list.
 
 ### Step 12. Approve, publish and protect
 
-- [ ] Partial. Cooperative drafts support revision, fingerprinted approval, single release and receipts. Intercepted actions require manual retry of the identical tool input after approval. Automatic go-ahead delivery, exemptions, change requests, protection reporting and live receipt validation remain open.
+- [x] Review and delivery implemented locally. A held hook can continue after approval, with an exact recheck. A late notice is queued for verified messaging, unique idle terminal delivery or manual copy.
+- [x] Single-card, single-action exemptions, revocation, change requests and Protection implemented. See [operations](operations.md#checkout-review).
+- [x] Local checks cover stale code, open questions, repeated calls, timeout, disconnect, unknown outcomes, lost delivery, missing or changed hooks and blocked agent routes.
+- [ ] Live acceptance still needs real tool names, caller identity, typed and message-channel delivery, background sessions and real receipts. Do not treat fixture evidence as live certification.
 
 **Covers:** F19, F54, F55, F56, F57, F65, F67
 

@@ -14,6 +14,8 @@ pub struct Service {
     pub home: PathBuf,
     pub store: Store,
     pub config: RwLock<Value>,
+    pub waiting: Mutex<BTreeMap<i64, u64>>,
+    pub channels: Mutex<BTreeMap<String, crate::delivery::Channel>>,
     pub broker: Mutex<Broker>,
     pub activity: watch::Sender<u64>,
     pub prompts: Mutex<crate::launch::Pending>,
@@ -29,7 +31,7 @@ pub fn number(config: &Value, group: &str, key: &str, default: u64) -> u64 {
 }
 pub fn settings(home: &std::path::Path) -> Result<Value> {
     let file = home.join("config.toml");
-    let mut cfg = json!({"answers":{"hold_seconds":0},"notify":{"after_seconds":30,"show_text":false},"context":{"capture":"full"},"sessions":{"check_seconds":10,"background":false},"terminal":{"enabled":false},"http":{"port":7420},"excluded":[]});
+    let mut cfg = json!({"checkout":{"wait_seconds":90,"messages":false,"typing":false},"answers":{"hold_seconds":0},"notify":{"after_seconds":30,"show_text":false},"context":{"capture":"full"},"sessions":{"check_seconds":10,"background":false},"terminal":{"enabled":false},"http":{"port":7420},"excluded":[]});
     if file.exists() {
         let val: toml::Table = toml::from_str(&fs::read_to_string(file)?)?;
         let supplied = serde_json::to_value(val)?;
@@ -59,6 +61,8 @@ impl Service {
             activity,
             prompts: Mutex::default(),
             auth: Mutex::default(),
+            waiting: Mutex::default(),
+            channels: Mutex::default(),
             broker: Mutex::default(),
             failures: Mutex::default(),
             cache: RwLock::default(),
@@ -140,6 +144,12 @@ pub async fn serve(home: PathBuf) -> Result<()> {
         })
         .collect::<std::result::Result<Vec<_>, _>>()?;
     atomic(&s.home.join("excluded"), excluded.join("\n").as_bytes())?;
+    let marker = s.home.join("run/messages-enabled");
+    if cfg["checkout"]["messages"] == true {
+        atomic(&marker, b"")?;
+    } else if marker.is_file() {
+        fs::remove_file(marker)?;
+    }
     drop(cfg);
     atomic(&s.home.join("run/health.json"), b"{}")?;
     let _ = s.store.expire(true).await;
@@ -150,6 +160,7 @@ pub async fn serve(home: PathBuf) -> Result<()> {
     supervise(&s, "background", control::discover);
     supervise(&s, "backup", maintenance);
     supervise(&s, "reliability", crate::reliability::monitor);
+    supervise(&s, "delivery", crate::delivery::watch);
     supervise(&s, "work", crate::work::watcher);
     supervise(&s, "api", api::listen);
     tokio::signal::ctrl_c().await?;

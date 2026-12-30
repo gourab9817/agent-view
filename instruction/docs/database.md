@@ -1,5 +1,11 @@
 # Database
 
+## Checkout review and delivery
+
+Migration 00012 adds a delivery state and timestamp on drafts, card-scoped checkout evidence, a projection of checkout exemptions, and serialized delivery claims. A crash after claiming leaves an uncertain notice after 30 seconds. Claims wait for all session questions to close. A pending connected hook has priority over a notice. Revocation changes the rule to ask, preserving its audit link.
+
+Migration 00013 retires exemptions and unused approvals when a process changes or ends. A changed in-flight snapshot returns to held. Unresolved publications prevent repeat releases. Review notes are visible only on the caller’s own draft list through the agent command. The browser uses the authenticated Work projection. Restore a compatible backup before a downgrade that would discard review history.
+
 ## Intercepted tool calls
 
 Migration 00011 adds drafts.hook_tool and publications.hook_call. A row lock serializes checkout by actor. The existing fingerprint and publication constraints bind approval to the reviewed content and code version. An intercepted draft cannot be edited or released through the explicit draft commands. Post-tool events correlate by actor, tool and call ID. Failures and expired attempts require manual reconciliation. The down migration refuses to remove an active checkout history.

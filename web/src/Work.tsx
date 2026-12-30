@@ -19,7 +19,7 @@ interface WorkData {
  usage:{agent:string;input:number;output:number;cached:number}[];
  rules:{id:number;action:string;owner_no:number;decision:string}[];
  results:{id:number;agent:string;ticket:string;verdict:string;summary:string;tests:string[];files_changed:string[];open_questions:string[];outdated_at?:string;code_version?:string;pr_link?:string}[];
- drafts:{id:number;hook_tool?:string;agent:string;action:string;destination:string;fingerprint:string;body:string;state:string;outcome?:string;publication?:number;link?:string}[];
+ drafts:{id:number;hook_tool?:string;note?:string;delivery?:string;go_ahead_via?:string;approved_by?:string;agent:string;action:string;destination:string;fingerprint:string;body:string;state:string;outcome?:string;publication?:number;link?:string}[];
  versions:string[];
  comparison:{version:string;seq:number;body:string}[];
  activity:{no:number;kind:string;ticket:string;at:string;body:string}[];
@@ -39,7 +39,7 @@ export function Work({change,cards,disabled}:{change:Change;cards:Card[];disable
  const [left,setLeft]=useState("");
  const [right,setRight]=useState("");
  const params=new URLSearchParams({q:view==="Search"?query:"",since:view==="Catch up"?since:"",left,right});
- const work=useQuery({queryKey:["work",params.toString()],queryFn:()=>api<WorkData>("work?"+params)});
+ const work=useQuery({refetchInterval:view==="Drafts"?5000:false,queryKey:["work",params.toString()],queryFn:()=>api<WorkData>("work?"+params)});
  const w=work.data;
  if(!w)return <p role="status">{work.error?.message??"Loading work…"}</p>;
  const filter=(item:{ticket:string})=>!ticket||item.ticket===ticket;
@@ -134,11 +134,26 @@ export function Drafts({drafts,change}:{drafts:WorkData["drafts"];change:Change}
   return <>
     {drafts.map(d=><article key={d.id}><h3>D{d.id} · {d.action} · {d.agent}</h3><p>{d.destination} · {d.outcome??d.state}</p>
       <pre>{d.body}</pre>
-      {d.hook_tool&&!d.outcome&&<p>After approval, retry the exact tool call in the same session. Changes need a new review.</p>}
+      {d.hook_tool&&d.state==="held"&&<p>Approval resumes a waiting call. If it has closed, follow the delivery status before you retry the exact tool call.</p>}
+      {d.note&&<p>Review note · {d.note}</p>}
+      {d.approved_by==="rule"&&<p>Approved by an exemption</p>}
+      {d.delivery==="pending"&&!d.outcome&&<p role="status">Queued until the session is clear.</p>}
+      {d.delivery==="sending"&&!d.outcome&&<p role="status">Sending notice…</p>}
+      {d.go_ahead_via&&<p>Review notice · {d.go_ahead_via==="in_time"?"Resumed in place":d.go_ahead_via}</p>}
+      {d.delivery==="uncertain"&&!d.outcome&&<p role="alert">Delivery uncertain. Check the session before sending another notice.</p>}
+      {d.delivery==="manual"&&!d.outcome&&<div>
+        <p>Check that the original session has no open question. Copy this notice there.</p>
+        <pre>{d.state==="changes_requested"?"Changes requested for D"+d.id+". "+d.note:"Draft D"+d.id+" may be tried again. Retry the identical action once through checkout."}</pre>
+        <button onClick={()=>act("draft.copied",{id:d.id,fingerprint:d.fingerprint})}>I delivered this notice</button>
+      </div>}
       {d.state==="held"&&<>
        {!d.hook_tool&&<form key={d.fingerprint} onSubmit={e=>{const get=values(e);act("draft.edit",{id:d.id,fingerprint:d.fingerprint,body:get("body")})}}><label>Proposed revision<textarea required rows={5} defaultValue={d.body} name="body"/></label><button>Save revision</button></form>}
        <button onClick={()=>act("draft.approve",{id:d.id,fingerprint:d.fingerprint})}>Approve displayed revision</button>
+       <form onSubmit={e=>{const get=values(e);act("draft.changes",{id:d.id,fingerprint:d.fingerprint,note:get("note")})}}>
+         <label>Review note<input name="note" maxLength={1000} required/></label><button>Ask for changes</button>
+       </form>
        <button onClick={()=>act("draft.discard",{id:d.id,fingerprint:d.fingerprint})}>Discard</button></>}
+      {d.outcome==="unknown"&&<p role="alert">Verify the destination before resolving. Do not retry while the outcome is unknown.</p>}
       {d.outcome==="unknown"&&["published","failed"].map(state=><button key={state} onClick={()=>act("draft.resolve",{id:d.publication,state})}>Verified {state}</button>)}
       {d.link}</article>)}
   </>
@@ -148,6 +163,6 @@ export function CardDrafts({agent,change}:{agent:string;change:Change}){
   const query=useQuery({queryKey:["work","card",agent],queryFn:()=>api<WorkData>("work?")});
   if(query.error)return <p role="alert">{query.error.message}</p>;
   if(!query.data)return <p>Loading drafts…</p>;
-  const drafts=query.data.drafts.filter(d=>d.agent===agent && d.state==="held");
+  const drafts=query.data.drafts.filter(d=>d.agent===agent && (d.state==="held"||d.outcome==="unknown"||(!d.outcome&&!!d.delivery)));
   return <section><h3>Review drafts</h3><Drafts drafts={drafts} change={change}/></section>
 }

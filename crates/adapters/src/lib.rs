@@ -162,6 +162,12 @@ pub fn adapt(raw: &Value) -> Result<Value> {
             }
         }
     }
+    if matches!(kind, "PostToolUse" | "PostToolUseFailure") {
+        let actions = acb_core::checkout::actions(i);
+        if !actions.is_empty() {
+            detail["observed"] = json!(actions);
+        }
+    }
     if kind == "PostToolUse" {
         let mut paths = Vec::new();
         if matches!(

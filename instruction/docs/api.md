@@ -36,7 +36,7 @@ All bodies are JSON. Every reply carries `"v": 1`. Fields may be added within ve
 {"event_key": "7d1f...", "at": "2026-12-29T08:30:00Z", "tty": "/dev/ttys004", "term": "ghostty", "wait": "none", "message_socket": "/tmp/cc-socks-501/ab12.sock", "input": {"hook_event_name": "PostToolUse"}}
 ```
 
-The service checks the process number on the socket. Permission requests may wait up to 540 seconds and receive none, allow or deny. PreToolUse receives none, deny or release. Only a version 1 release after a committed publication lets a recognized checkout proceed silently. The hook uses a three-second read timeout. A manual retry after approval is required. The internal hook.checkout operation is unavailable through agent commands or the browser. Use the existing Work draft approval and resolution routes.
+The service verifies the socket peer. Permission requests may wait up to 540 seconds. A protected PreToolUse can request a connected wait with wait_checkout. The service can send HTTP 102 after durable hold. A release requires a complete version 1 reply and a committed publication. A timeout or interrupted reply denies protected calls. The private hook and delivery operations are unavailable to the browser and agent CLI.
 
 ## Page API
 
@@ -57,14 +57,14 @@ Login: `acb open` creates a one-time code that works once within 30 seconds, and
 | R1b | `POST /v1/requests/{id}/answer` | `{"answer":"allow"}` or `{"answer":"deny","message":"..."}` |
 | R1b | `POST /v1/requests/{id}/dismiss` | Not a question (only for requests found in text) |
 | R1b | `GET /v1/agents/{no}/versions` | Context versions |
-| R1c | `GET /v1/drafts?state=held` | Drafts waiting for checkout |
-| R1c | `POST /v1/drafts/{id}/approve` | `{"fingerprint":"..."}` of exactly what was shown |
-| R1c | `POST /v1/drafts/{id}/changes` | `{"note":"..."}` sends it back |
-| R1c | `POST /v1/drafts/{id}/discard` | Never publish it |
-| R1c | `POST /v1/publications/{id}/resolve` | You checked: `published` or `failed` |
+| R1c | `GET /v1/work` | Visible drafts, publication and delivery states, rules and exemptions |
+| R1c | `POST /v1/work/draft.approve` | id and displayed fingerprint |
+| R1c | `POST /v1/work/draft.changes` | id, fingerprint and note |
+| R1c | `POST /v1/work/draft.discard` | id and fingerprint |
+| R1c | `POST /v1/work/draft.resolve` | Publication id and verified published or failed state |
 | R1c | `POST /v1/agents/{no}/accept` | Move to Done |
 | R1c | `GET /v1/protection` | How well each outside action is covered |
-| R1c | `GET`, `POST`, `DELETE /v1/rules` | Exemptions; standing rules from R2 |
+| R1c | `POST /v1/work/exemption.add` and `exemption.remove` | Add with agent number and action. Remove with rule id |
 | R2 | `/v1/tickets`, `/v1/tasks`, `/v1/chains`, `/v1/search`, `/v1/catch-up` | Detailed in steps 14-19 |
 | R2 | `POST /v1/tasks/{id}/resume` | You dealt with it; the task can be taken again |
 | R2 | `POST /v1/chains/stop` | Emergency stop, one run or all |
@@ -128,6 +128,8 @@ Send JSON to `POST /v1/work/{operation}` with the page login, same-origin header
 | handoff.add | ticket, from, to, enabled |
 | prompt.send | id of the receiving agent and body. Refused with an outstanding request |
 | rule.add, rule.delete | agent id, action such as `shell:npm test`, decision allow or deny. Delete by rule id |
+| draft.changes, draft.copied | id and displayed fingerprint. Changes needs a one-line note up to 1,000 characters. Copied acknowledges manual delivery |
+| exemption.add, exemption.remove | One live card id and one catalog action to add, rule id to revoke |
 | draft.edit, draft.approve, draft.discard | id and displayed fingerprint. Editing also takes body |
 | draft.resolve | id of an uncertain publication and verified state published or failed |
 

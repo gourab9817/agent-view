@@ -1,5 +1,19 @@
 # Local verification and live acceptance
 
+## 30 December 2026 · R1c delivery and safeguards
+
+| Check | Observed in local simulation |
+| --- | --- |
+| Connected approval | Claude Code and Codex fixtures continued the original socket call after approval. Timeouts stayed held, disconnect released the waiter, and requesting changes produced a review note and manual fallback. |
+| Delivery | A synthetic Unix socket accepted a notice only for the expected process and birth time. Open questions deferred delivery, concurrent claims could not resend and an interrupted claim became uncertain. |
+| Rules | Exact action and card released once. Other cards, multiple actions, revocation, wildcard rules and agent attempts to grant an exemption did not get the exemption. |
+| Protection | The authenticated endpoint exposed evidence and managed hook status. Temporary profiles detected missing files and drift. Static React tests covered all four levels and revocation controls. |
+| Failure and recovery | The waiting hook rejected an interim-only reply, a malformed length and a stalled socket. The database re-held changed in-flight Git code and blocked another publication after a failed tool event until resolution. |
+| Regression | 37 Rust tests, 6 React tests, 21 Node tests, Clippy, formatting and type checks passed. The separate PostgreSQL service simulation also passed. Dependency checks retained existing duplicate-version and unused-license warnings. |
+| Operations | The 30-client benchmark had zero failures and 95% of writes took at most 7.0 ms. All 500 synthetic launches spooled, with 10.13 ms p95. Service restart, 1,000 event IDs after a 60.9-second outage, masking and fresh restore passed. |
+
+The signed arm64 package was rebuilt locally with temporary signatures. No real terminal, paid agent, profile change, native channel or external publication was used. The [handoff](handoff.md) tracks live acceptance. The runs below document earlier revisions.
+
 ## 30 December 2026 · Checkout and regression checks
 
 | Check | Observed locally |

@@ -573,6 +573,35 @@ async fn workspace(State(s): State<Shared>, Query(q): Query<HashMap<String, Stri
         Err(_) => down(),
     }
 }
+async fn protection(State(s): State<Shared>) -> Response {
+    let (cards, offline) = visible_cards(&s).await;
+    if offline {
+        return down();
+    }
+    let visible = cards
+        .iter()
+        .filter_map(|c| c["no"].as_i64())
+        .collect::<Vec<_>>();
+    let Ok(mut page) = s.store.work_page(&visible, &json!({})).await else {
+        return down();
+    };
+    let Ok(actions) = acb_core::checkout::catalog() else {
+        return down();
+    };
+    let home = s.home.clone();
+    let Ok(hooks) = tokio::task::spawn_blocking(move || setup::hooks(&home)).await else {
+        return down();
+    };
+    let brands = acb_core::brands::ALL
+        .iter()
+        .map(|b| json!({"id":b.id,"label":b.label,"controls":b.controls}))
+        .collect::<Vec<_>>();
+    let cfg = s.config.read().await;
+    Json(json!({"v":1,"actions":actions,"brands":brands,"hooks":hooks,
+        "evidence":page["protection"].take(),"exemptions":page["exemptions"].take(),
+        "wait_seconds":crate::service::number(&cfg,"checkout","wait_seconds",90).min(530),
+        "messages":cfg["checkout"]["messages"]==true,"typing":cfg["checkout"]["typing"]==true && cfg["terminal"]["enabled"]==true})).into_response()
+}
 async fn mutate_work(
     State(s): State<Shared>,
     Path(op): Path<String>,
@@ -584,7 +613,10 @@ async fn mutate_work(
     if !b.is_object() {
         return bad();
     }
-    if matches!(op.as_str(), "prompt.send" | "rule.add") {
+    if op.starts_with("delivery.") || op.starts_with("hook.") {
+        return denied();
+    }
+    if matches!(op.as_str(), "prompt.send" | "rule.add" | "exemption.add") {
         let (cards, offline) = visible_cards(&s).await;
         if offline
             || !cards
@@ -595,6 +627,16 @@ async fn mutate_work(
         }
     }
     mask(&mut b);
+    if op == "draft.changes"
+        && b["note"].as_str().is_none_or(|note| {
+            note.contains("[masked]")
+                || note.chars().any(|c| {
+                    c.is_control() || matches!(c,'\u{202a}'..='\u{202e}'|'\u{2066}'..='\u{2069}')
+                })
+        })
+    {
+        return bad();
+    }
     if op == "rule.add"
         && b["action"]
             .as_str()
@@ -624,6 +666,7 @@ pub async fn listen(s: Shared) -> Result<()> {
     let app = Router::new()
         .route("/v1/login", post(login))
         .route("/v1/board", get(board))
+        .route("/v1/protection", get(protection))
         .route("/v1/launch", get(launch_options).post(launch))
         .route("/v1/work", get(workspace))
         .route("/v1/work/{op}", post(mutate_work))

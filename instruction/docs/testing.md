@@ -88,7 +88,7 @@ The earlier PostgreSQL 16 run on Linux used 50 connections on 29 December 2026.
 
 | Row | Current evidence | Remaining check |
 | --- | --- | --- |
-| 1 | Forced service exit and held draft across database restart tested separately | Kill with a pending permission and draft together |
+| 1 | Forced exit, socket disconnect, clock expiry and database restart with a held draft tested separately | Kill with a pending permission and draft together |
 | 2 | 1,000 event IDs recovered once after outage and fresh restore | Observe the connected outage banner |
 | 3 | Sleep accounting and wake checks in code | Recheck every live card on wake |
 | 4 | Held drafts are persistent | Kill a worker while its draft is held |
@@ -105,10 +105,10 @@ The earlier PostgreSQL 16 run on Linux used 50 connections on 29 December 2026.
 | 15 | Unknown events and missing child IDs tested | Review incomplete payload handling per CLI |
 | 16 | Partial transcript cases and simulated compaction exercised | Interrupt a real compaction read |
 | 17 | Simulated sleep preserved lease and run budget | Physical sleep with an active task |
-| 18 | Open request blocks an approved retry | Verify subsequent go-ahead delivery |
-| 19 | Automatic go-ahead typing disabled | Test control characters before enabling |
+| 18 | Open request deferred a notice and blocked retry. One claim succeeded after resolution | Repeat on real sessions |
+| 19 | Automated terminal text consists only of fixed text and a numeric draft ID. Review notes reject control characters | Verify actual terminal behavior |
 | 20 | Background ambiguity logic tested | Verify real attach and idle behavior |
-| 21 | Retry is manual | Implement and test delivery fallbacks |
+| 21 | Synthetic channel verified peer and payload. Manual fallback and crash uncertainty covered | Verify native channel and terminal selection after opt-in |
 | 22 | Git snapshot detects edits, staging and new files. SQL rejects changed versions | Compare reviewed files with the resulting test commit |
 | 23 | Supervisor recorded loader failure while the API remained accessible | Check the UI after three failures |
 | 24 | Simulated mismatched process refused | Verify shared process ancestry with real terminals |

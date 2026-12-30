@@ -103,6 +103,96 @@ async fn permission(s: &Shared, brand: &str, choice: &str) {
     assert_eq!(submit().await.status(), 409);
 }
 
+// A simulated browser and hook share a socket. No terminal or external account.
+async fn held_socket(s: &Shared, brand: &str, root: i64) {
+    let _board = s.activity.subscribe();
+    for action in ["approve", "timeout", "disconnect", "changes"] {
+        let (mut client, server) = UnixStream::pair().unwrap();
+        let mut raw = event(s, brand, "PreToolUse");
+        raw["input"]["tool_name"] = json!("mcp__jira__transition");
+        raw["input"]["tool_input"] = json!({"issue":"DEMO","status":action});
+        raw["input"]["tool_use_id"] = json!(action);
+        raw["wait_checkout"] = json!(true);
+        raw["channel"] = json!({"path":"/fixture","token":"do-not-retain"});
+        s.config.write().await["checkout"]["wait_seconds"] =
+            json!(if action == "timeout" { 1 } else { 8 });
+        let task = tokio::spawn(intake::receive(s.clone(), server, raw));
+        let mut header = [0; 27];
+        timeout(Duration::from_secs(4), client.read_exact(&mut header))
+            .await
+            .unwrap()
+            .unwrap();
+        assert_eq!(&header, b"HTTP/1.1 102 Processing\r\n\r\n");
+        let drafts = s
+            .store
+            .work(Some(root), "draft.list", &json!({}))
+            .await
+            .unwrap();
+        let draft = &drafts["drafts"][0];
+        assert_eq!(draft["state"], "held");
+        if action == "disconnect" {
+            drop(client);
+            timeout(Duration::from_secs(2), task)
+                .await
+                .unwrap()
+                .unwrap()
+                .unwrap();
+            assert!(s.waiting.lock().await.is_empty());
+            continue;
+        }
+        if action == "approve" {
+            assert_eq!(
+                s.store.work(None, "draft.approve", draft).await.unwrap()["ok"],
+                true
+            );
+            s.changed();
+        } else if action == "changes" {
+            let mut request = draft.clone();
+            request["note"] = json!("Please correct status");
+            assert_eq!(
+                s.store.work(None, "draft.changes", &request).await.unwrap()["ok"],
+                true
+            );
+            s.changed();
+        }
+        timeout(Duration::from_secs(4), task)
+            .await
+            .unwrap()
+            .unwrap()
+            .unwrap();
+        let mut text = String::new();
+        client.read_to_string(&mut text).await.unwrap();
+        let reply: Value = serde_json::from_str(text.split_once("\r\n\r\n").unwrap().1).unwrap();
+        assert_eq!(
+            reply["decision"],
+            if action == "approve" {
+                "release"
+            } else {
+                "deny"
+            }
+        );
+        if action == "approve" {
+            let mut receipt = event(s, brand, "PostToolUse");
+            receipt["input"]["tool_name"] = json!("mcp__jira__transition");
+            receipt["input"]["tool_use_id"] = json!(action);
+            record(s, &receipt).await;
+        }
+        crate::delivery::flush(s).await.unwrap();
+        let page = s.store.work_page(&[root], &json!({})).await.unwrap();
+        let current = &page["drafts"][0];
+        assert!(!page.to_string().contains("do-not-retain"));
+        if action == "approve" {
+            assert_eq!(current["go_ahead_via"], "in_time");
+        }
+        if action == "changes" {
+            assert_eq!(current["delivery"], "manual");
+        }
+        if action == "timeout" {
+            assert_eq!(current["state"], "held");
+        }
+    }
+}
+
 async fn checkout(s: &Shared, brand: &str, root: i64) {
     let attempt = |call: &'static str, body: &'static str| async move {
         let (mut client, server) = UnixStream::pair().unwrap();
@@ -210,6 +300,7 @@ async fn local_round_trip() {
         );
         assert!(!s.store.answer(rid, "allowed", &json!({})).await.unwrap());
         checkout(&s, brand, root).await;
+        held_socket(&s, brand, root).await;
         let mut compact = event(&s, brand, "PreCompact");
         let dir = s.home.join(if brand == "codex" {
             "codex-transcripts"
@@ -317,6 +408,17 @@ async fn http_round_trip(s: &Shared) {
     let data: Value = serde_json::from_str(board.split_once("\r\n\r\n").unwrap().1).unwrap();
     let first = &data["cards"][0];
     assert!(first["can"]["answer"].is_string());
+    let protection = http(s.port, "GET", "protection", &header, "").await;
+    assert!(
+        protection.starts_with("HTTP/1.1 200")
+            && protection.contains("git.commit")
+            && protection.contains("unmanaged")
+    );
+    assert!(
+        http(s.port, "POST", "work/exemption.add", &header, "{}")
+            .await
+            .starts_with("HTTP/1.1 403")
+    );
     let seen = format!("agents/{}/seen", first["no"]);
     assert!(
         http(s.port, "POST", &seen, &header, "{}")
@@ -330,6 +432,13 @@ async fn http_round_trip(s: &Shared) {
             .await
             .starts_with("HTTP/1.1 200")
     );
+    for op in ["delivery.queue", "hook.checkout", "delivery.finish"] {
+        assert!(
+            http(s.port, "POST", &format!("work/{op}"), &header, "{}")
+                .await
+                .starts_with("HTTP/1.1 403")
+        );
+    }
     for brand in acb_core::brands::ALL.iter().filter(|b| !b.controls) {
         assert_eq!(data["brands"][brand.id], brand.label);
         for kind in ["SessionStart", "UserPromptSubmit", "Stop"] {

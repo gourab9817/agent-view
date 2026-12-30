@@ -101,3 +101,9 @@ dialog input,textarea { width:100%; display:block; margin-top:4px }
 .launch fieldset { gap:16px }
 .launch select { width:100%; min-width:0; padding:8px; background:var(--color-surface); border:var(--line); border-radius:6px }
 .launch button { justify-content:center }
+.protection section {margin-top:20px}
+.protection table {width:100%;table-layout:fixed;border-collapse:collapse}
+.protection th,.protection td {padding:8px 4px;border-bottom:var(--line);text-align:left;vertical-align:top}
+.protection small {display:block;color:var(--color-ink-2)}
+.protection fieldset {min-width:0}
+@media(max-width:520px){header nav{flex-wrap:wrap}}

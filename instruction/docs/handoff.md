@@ -4,7 +4,7 @@
 
 Start with [progress](progress.md), [test evidence](results.md) and the [step-by-step plan](plan.md). The [PRD](prd.md) defines acceptance. Follow [the repository instructions](../CLAUDE.md) for changes. A checked implementation box alone does not establish live acceptance. The private planning archive is unnecessary for these checks.
 
-**Start here** — rerun the [local checks](#reproduce-the-local-checks), then follow the [operator guide](operations.md). Steps 23–30 have code and a local package. Live installation and acceptance are pending. R1c remains partial. Recognized calls through the installed hook require approval even if the service fails. Missing hooks, indirect scripts and unrecognized commands can still bypass review. Keep protection marked untested. Emergency stop depends on the running service.
+**Start here** — rerun the [local checks](#reproduce-the-local-checks), then follow the [operator guide](operations.md). The four R1c development items have local checks. Live installation, real-agent acceptance, the full failure matrix and reliability observation are pending. Missing hooks, indirect scripts and unrecognized commands can bypass review. Emergency stop depends on the running service.
 
 ## What shipped
 
@@ -12,7 +12,7 @@ Start with [progress](progress.md), [test evidence](results.md) and the [step-by
 | --- | --- | --- |
 | Foundation 0–1 | Build, signatures, eleven probes and PostgreSQL tests | T1–T3, T5–T7, T9–T11 live checks in [results](results.md) |
 | R1a and R1b 2–10 | Storage, hook ingestion, UI, broker, activity, notifications and snapshots | Real hook sources, process identity, profile coexistence, terminal behavior and masking under failure |
-| R1c 11–13 | Explicit and intercepted drafts, offline denial, Git fingerprints, single release and matched receipts | Real tool coverage, go-ahead delivery, exemptions, protection reporting and reliability |
+| R1c 11–13 | Approval on a waiting hook, queued notices, per-card exemptions, Protection, change requests and recovery guards | Real tools, background wake, actual CLI timing, terminal and message-channel delivery, receipts and reliability |
 | R2 14–20 | Queue, versioned results, handoffs, rules, history and simulated ABC-123 | End-to-end real workers, sleep, notifications, usage records and external receipts |
 | R3 21 | `3264894` adds a launch form, authenticated API and a card linked to SessionStart | Verify the new window, correct account, preset and prompt on the Mac |
 | R3 22 | `cad02f1` prepares the registry. `11fc10a` adds OpenCode in exactly two folders | Verify plugin packaging, actual events and process ancestry on a supported installation |
@@ -35,7 +35,7 @@ make test-db
 - `make check` builds the embedded page and runs the Rust, TypeScript, adapter and Node checks. The database-backed Rust simulation is intentionally ignored here. The storage suite invokes it with a disposable database.
 - The browser test uses local Chrome on a fresh headless profile and a loopback fixture API. It does not launch Ghostty or Terminal. Hook latency measures a synthetic subprocess.
 - Use Rancher Desktop with the local PostgreSQL 18.7 image and PostgreSQL tools. Run the database suites sequentially. Storage deliberately stops its own database for a minute, then checks event IDs, masking, backup and restore. Use `node tests/storage.mjs --service-only` to repeat just the service checks after a build.
-- Use the isolated `make test-db` target. Running `db/tests/run.sh` directly can drop a schema. Keep the 30-connection setting. After changing checked queries run `node tests/work.mjs --prepare` and review the offline metadata. Add migrations after 00011. Never downgrade a live checkout ledger in place.
+- Use the isolated `make test-db` target. Running `db/tests/run.sh` directly can drop a schema. Keep the 30-connection setting. After changing checked queries run `node tests/work.mjs --prepare` and review the offline metadata. Add migrations after 00013. Never downgrade a live checkout ledger in place.
 - Use `make dev` for the disconnected preview. For the connected board, use a dedicated private ACB_HOME and the same ports and environment in each human terminal. Run `bin/acb up`, then `bin/acb serve`. In the second human terminal run `bin/acb open`. Stop the service with Ctrl-C and run `bin/acb down` for that instance. Never commit its data directory.
 
 ## Suggested split of remaining work
@@ -45,7 +45,7 @@ The coding agent can work against fixtures. The testing partner can independentl
 ### Coding agent
 
 - [ ] **11 · Verify checkout coverage.** Start in `crates/core/src/checkout.rs`, `crates/acb/src/intake.rs` and `crates/hook/src/main.rs`. The matcher tests every supplied sample. Extend fixtures from redacted real tools, test missing hooks and mid-call termination, and verify status for every brand. Alternate Git roots and worktrees need separate validation. Add push ranges and per-file counts. Review the [limitations](hooks.md#known-gaps) before enabling anything.
-- [ ] **12 · Close the release path.** Reuse the draft API, publication ledger and Work UI. Cover stale edits, code changes after approval, open questions, failed delivery, lost responses and verified resolution. Implement the remaining go-ahead routes, exact agent exemptions, change requests and protection page. Never retry a delivery with an unknown outcome until reconciled.
+- [ ] **12 · Verify delivery on the Mac.** Check the [review settings](operations.md#checkout-review). Use a disposable project and fake destination. Approve once during the wait and once after it. Check that only the intended agent proceeds. Confirm a pending question anywhere in the session defers delivery. Review a wrong tab, closed session, ambiguous PID and a channel with no response. Inspect the destination before resolving anything uncertain. Verify a revoked exemption and repeat with two cards sharing the same name.
 - [ ] **13 · Reliability.** Complete [all 24 failure rows and the safety checks](testing.md). Record failures individually. Verify offline stop behavior, correct child identity when processes are shared, the service restart loop and every change route's origin and token checks. Record observed differences in the [operator guide](operations.md).
 - [ ] **R2 follow-up.** Prompt delivery currently requires the agent to collect it. Validate this workflow against the product requirement. Verify genuine branch changes, worktrees, stale results, retry limits and the behavior of agent sessions sharing a parent. Validate coverage of all Work views and the last 100 activity matches and 2,000 comparison lines. Usage depends on the agent reporting counts.
 

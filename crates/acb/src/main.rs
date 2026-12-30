@@ -11,6 +11,7 @@ mod broker;
 mod context;
 mod control;
 mod database;
+mod delivery;
 mod intake;
 mod launch;
 mod ops;

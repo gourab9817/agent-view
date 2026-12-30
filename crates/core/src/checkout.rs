@@ -144,3 +144,61 @@ pub fn actions(raw: &Value) -> Vec<String> {
     }
     found
 }
+
+// A command containing a second operation must never inherit a single-action rule.
+pub fn simple(tool: &str, input: &Value, action: &str) -> bool {
+    if tool.starts_with("mcp__") || action == "file.save_outside_project" {
+        return true;
+    }
+    let Some(cmd) = input["command"].as_str().or(input["cmd"].as_str()) else {
+        return false;
+    };
+    if !cmd
+        .bytes()
+        .all(|b| b.is_ascii_alphanumeric() || b" ./_:-=@".contains(&b))
+    {
+        return false;
+    }
+    let words = cmd.split_whitespace().collect::<Vec<_>>();
+    matches!(
+        (action, words.as_slice()),
+        ("git.commit", ["git", "commit", ..])
+            | ("git.push", ["git", "push", ..])
+            | ("github.pr_open", ["gh", "pr", "create", ..])
+            | ("github.pr_merge", ["gh", "pr", "merge", ..])
+            | ("github.pr_comment", ["gh", "pr" | "issue", "comment", ..])
+            | ("github.pr_review", ["gh", "pr", "review", ..])
+    )
+}
+pub fn catalog() -> Result<Vec<String>> {
+    let mut names = rules()?
+        .into_iter()
+        .map(|r| r.name)
+        .filter(|v| v != "denied")
+        .collect::<Vec<_>>();
+    names.sort();
+    names.dedup();
+    Ok(names)
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+    #[test]
+    fn no_exemption_for_chains_or_indirect_commands() {
+        for cmd in [
+            "git commit && git push",
+            "git -C other commit",
+            "git commit; echo hi",
+            "git commit\nwhoami",
+            "git commit -m $(date)",
+        ] {
+            assert!(!simple("Bash", &json!({"command":cmd}), "git.commit"));
+        }
+        assert!(simple(
+            "Bash",
+            &json!({"command":"git commit -m fix"}),
+            "git.commit"
+        ));
+    }
+}

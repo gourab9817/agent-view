@@ -1,6 +1,6 @@
 # Architecture
 
-**Implementation status, 30 December 2026.** Sections below describe the target architecture. The [operator guide](operations.md) covers the implemented login job, maintenance and rollback. Checkout uses `crates/core/src/checkout.rs`, `crates/acb/src/intake.rs` and migration 00011. Approval requires a manual retry. Automatic permission reuse, go-ahead delivery, exemptions and full protection reporting in sections 7 and 7a remain design targets. See [handoff](handoff.md).
+**Implementation status, 30 December 2026.** See [checkout review](operations.md#checkout-review) for current behavior and [handoff](handoff.md) for live acceptance. The shared matcher, hook transport, service intake, delivery worker and migrations 00011–00013 implement approval and delivery. Automatic reuse of native CLI permissions remains disabled.
 
 Agent Control Board is a Rust service with a tiny Rust hook program, one PostgreSQL container and one browser page, all on your Mac. Claude Code and Codex report to it through hooks. It never contacts a company service.
 
@@ -191,7 +191,7 @@ Every commit, push and pull request merge waits for checkout, like a comment doe
 
 - The fingerprint also covers the **code**: the current commit plus a hash of every uncommitted change in the folder. If any file changes after you approve, the draft waits again.
 - One command that commits and pushes, such as `git commit -am "..." && git push`, is one draft and names both actions.
-- If you already approved the draft, the agent's own permission question for the same command is answered for you, once.
+- An approved call still observes the CLI’s native permission checks.
 - Two agents editing the same folder cancel each other's approvals. Give each its own worktree.
 - To let one trusted agent commit without waiting, write a checkout rule for that agent and `git.commit` (F57).
 
@@ -212,15 +212,15 @@ The most important rule: **a hook that times out lets the action run in Codex.**
 | Situation | What the hook does |
 | --- | --- |
 | Action is not on the list | Nothing. Writing code and running tests is never held |
-| Action is on the list, service running | Hold up to 540 seconds, then deny with the draft number |
+| Action is on the list, service running | With a connected page wait 90 seconds by default, up to 530. Deny a timeout. An exact exemption can release a single eligible call |
 | Action is on the list, service or database down | Deny at once. The hook keeps its own copy of the list, so this works alone |
 | Approved draft, same fingerprint | Let it through once, and record a publication as `started` |
 | Approved draft, anything changed | New draft, held again |
-| Tool reports success, failure or nothing | `published`, `failed` or, after two minutes, `unknown` |
+| Tool reports success, failure or nothing | A correlated success records published. Failure or two minutes without a receipt requires manual verification. Only confirmed failure permits another attempt |
 
 A fingerprint is a SHA-256 of the action, the destination, the text and, for git actions, the code. The database refuses to publish a draft whose fingerprint was not approved, and refuses a second live publication for the same draft.
 
-What the gate cannot do: see inside a script the agent wrote, or stop a tool the agent's brand does not report to hooks. `action_protection` records that for each action, and the board shows it (F56).
+The gate cannot see inside scripts or protect unreported actions. The Protection panel combines per-card checkout_evidence with current managed hook checks. The original action_protection table is reserved for future independent verification.
 
 ## 5. Context versions
 

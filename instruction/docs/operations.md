@@ -59,3 +59,22 @@ The service samples its RSS, database container memory, readiness and module fai
 Compare peak memory over a working day with the 150 MB service and 300 MB database goals, accounting for the report's MiB units. Check sample gaps, unhealthy readings and seven days of counts. Require zero unapproved releases. Record whether a terminal was opened just to check status.
 
 `make release` builds a signed archive and SHA-256 file under target for this CPU architecture. Checksums detect corruption. They do not establish publisher identity. Promote only after the live and reliability evidence has been reviewed.
+
+## Checkout review
+
+Open **Protection** to see each brand and outside action, per-agent evidence with dates, installed hook status and active exemptions. Configured means the current managed files match their installed copies and the hook binary passes signature verification. Confirm trust in the CLI separately. A missing, unmanaged or changed hook requires inspection before any outside action. A missing hook cannot deny anything. An unrecognized script can still perform actions the board never sees.
+
+Review drafts on the agent card or under **Work → Drafts**. Approve only the displayed revision, request changes with a short note, or discard. An active hook waits up to 90 seconds with the board connected. Approval resumes that same call after another fingerprint check. The CLI can still ask for its own permission. A disconnected or expired call is denied. The draft stays in the database.
+
+Late approvals queue a notice. The defaults below keep external delivery disabled. A human operator may change these settings in the private board config.toml and restart the service after testing on isolated profiles.
+
+```toml
+[checkout]
+wait_seconds = 90
+messages = false
+typing = false
+```
+
+The maximum connected wait is 530 seconds. Zero disables the wait. The optional Claude Code channel uses process-verified local sockets. Terminal typing additionally requires terminal.enabled, an idle root agent and exactly one matching terminal. Neither route types the original command. A question anywhere in the session defers notices. For manual delivery, inspect the session before copying the displayed notice and acknowledge only after sending it. A notice never grants permission. Check uncertain notices manually. Never retry an unknown publication until you verify its outcome at the destination.
+
+An exemption targets one current agent card and one listed action. It does not cover a second action, compound shell commands, unidentified calls, other agents or the OpenCode observer. Revoke it on the same page. Repeated identical deliveries can require fresh review even under an exemption. Exemption history remains visible on drafts.
