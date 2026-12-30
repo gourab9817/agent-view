@@ -2,13 +2,18 @@
 
 **Checkout review** lives on agent cards and under Work → Drafts. The Protection panel at `/protection` shows hook health, dated observations by card and action, current exceptions and their revocation controls. Blocked is evidence of a hold. Only seen flags a post-tool observation without a matching release. Not detected covers missing or changed hooks and observers. Not tested means evidence is insufficient. Review native CLI trust separately.
 
+The [workspace](workspace.md) opens first. Command-Enter submits the current prompt. Browser history and session URLs restore the selected conversation. The layout and keyboard rules below describe the classic board.
+
 One page, used all day beside your terminals. It answers one question first: **who needs me?** Open `mockups/board.html` and `mockups/checkout.html` in a browser to see the target.
 
 ## Screens
 
 | Screen | Path | Release | Shows |
 | --- | --- | --- | --- |
-| Board, by agent | `/` | R1 | Registered brand sections, seven columns |
+| Workspace | `/`, `/s/NUMBER` | Workspace | Quick Ask, session queue, outputs, handoff, activity, agent controls |
+| Needs you | `/inbox` | Workspace | Questions, checkout, stalled sessions, unread results |
+| Library | `/library` | Workspace | Reusable instructions and built-in shortcuts |
+| Board, by agent | `/board` | R1 | Registered brand sections, seven columns |
 | Start agent | `/launch` | R3 | Trusted folder, brand, preset, terminal, prompt and matching card |
 | Board, by ticket | `/tickets` | R1 | One row per ticket, with its agents |
 | Waiting | `/waiting` | R1 | Every request and draft, longest wait first |

@@ -1,4 +1,4 @@
-//! Deliver review notices only. The original hook remains the sole authority to release.
+//! Deliver fixed notices only. Approval and prompt pickup are separate operations.
 use crate::{control, service::Shared};
 use acb_core::{Clock, RealClock, Result, excluded, macos};
 use serde_json::{Value, json};
@@ -19,7 +19,10 @@ pub struct Channel {
 
 pub async fn capture(s: &Shared, raw: &mut Value) {
     let channel = raw["channel"].take();
-    if raw["brand"] != "claude_code" || s.config.read().await["checkout"]["messages"] != true {
+    let cfg = s.config.read().await;
+    if raw["brand"] != "claude_code"
+        || (cfg["checkout"]["messages"] != true && cfg["workspace"]["messages"] != true)
+    {
         return;
     }
     let Some(key) = raw["input"]["session_id"].as_str() else {
@@ -136,13 +139,13 @@ fn unique(rows: &[Value], row: &Value, field: &str) -> bool {
             .count()
             == 1
 }
-async fn send(s: &Shared, claim: &Value, id: i64) -> Result<&'static str> {
+async fn send(s: &Shared, claim: &Value, id: i64, section: &str) -> Result<&'static str> {
     if claim["root"] != true || claim["active"] != true {
         return Ok("manual");
     }
     let cfg = s.config.read().await;
-    let channel = cfg["checkout"]["messages"] == true;
-    let typing = cfg["checkout"]["typing"] == true && cfg["terminal"]["enabled"] == true;
+    let channel = cfg[section]["messages"] == true;
+    let typing = cfg[section]["typing"] == true && cfg["terminal"]["enabled"] == true;
     if !channel && !typing {
         return Ok("manual");
     }
@@ -165,7 +168,13 @@ async fn send(s: &Shared, claim: &Value, id: i64) -> Result<&'static str> {
     {
         return Ok("manual");
     }
-    let text = notice(id, claim["state"] == "changes_requested");
+    let text = if section == "workspace" {
+        format!(
+            "A workspace prompt is ready. Run acb chat take {id} and follow its instructions. Report the final result with acb chat reply {id} and the body option. If pickup fails stop."
+        )
+    } else {
+        notice(id, claim["state"] == "changes_requested")
+    };
     if channel
         && brand == "claude_code"
         && let Some(key) = row["session"].as_str()
@@ -225,7 +234,7 @@ pub async fn flush(s: &Shared) -> Result<()> {
         if claim["id"] != id {
             continue;
         }
-        let via = match timeout(Duration::from_secs(2), send(s, &claim, id)).await {
+        let via = match timeout(Duration::from_secs(2), send(s, &claim, id, "checkout")).await {
             Ok(Ok(via)) => via,
             _ => "uncertain",
         };
@@ -236,10 +245,47 @@ pub async fn flush(s: &Shared) -> Result<()> {
     }
     Ok(())
 }
+async fn workspace(s: &Shared) -> Result<()> {
+    let enabled = {
+        let cfg = s.config.read().await;
+        cfg["workspace"]["messages"] == true
+            || (cfg["workspace"]["typing"] == true && cfg["terminal"]["enabled"] == true)
+    };
+    if !enabled || s.activity.receiver_count() == 0 {
+        return Ok(());
+    }
+    let queue = s.store.work(None, "chat.ready", &json!({})).await?;
+    for item in queue["items"].as_array().ok_or("No workspace queue")? {
+        let (Some(no), Some(id)) = (item["no"].as_i64(), item["id"].as_i64()) else {
+            continue;
+        };
+        let _guard = s.ingest.lock().await;
+        if s.waking().await || !clear(s) || s.activity.receiver_count() == 0 {
+            break;
+        }
+        if excluded(&s.home, item["cwd"].as_str().unwrap_or("")) {
+            continue;
+        }
+        let claim = s.store.work(Some(no), "chat.wake", item).await?;
+        if claim["id"] != id {
+            continue;
+        }
+        let via = match timeout(Duration::from_secs(2), send(s, &claim, id, "workspace")).await {
+            Ok(Ok(via)) => via,
+            _ => "uncertain",
+        };
+        s.store
+            .work(None, "chat.notified", &json!({"id":id,"via":via}))
+            .await?;
+        s.changed();
+    }
+    Ok(())
+}
 pub async fn watch(s: Shared) -> Result<()> {
     loop {
         sleep(Duration::from_secs(1)).await;
         flush(&s).await?;
+        workspace(&s).await?;
     }
 }
 

@@ -556,6 +556,25 @@ async fn launch(State(s): State<Shared>, Json(b): Json<Value>) -> Response {
         Err(e) => err(StatusCode::BAD_REQUEST, "launch", &e.to_string()),
     }
 }
+async fn conversations(State(s): State<Shared>, Query(q): Query<HashMap<String, i64>>) -> Response {
+    conversation(State(s), Path("page".into()), Json(json!(q))).await
+}
+async fn conversation(
+    State(s): State<Shared>,
+    Path(op): Path<String>,
+    Json(b): Json<Value>,
+) -> Response {
+    if s.waking().await {
+        return down();
+    }
+    match crate::workspace::human(&s, &op, b).await {
+        Ok(reply) if reply["error"].is_object() => {
+            (StatusCode::CONFLICT, Json(reply)).into_response()
+        }
+        Ok(reply) => Json(reply).into_response(),
+        Err(_) => bad(),
+    }
+}
 async fn workspace(State(s): State<Shared>, Query(q): Query<HashMap<String, String>>) -> Response {
     let (cards, offline) = visible_cards(&s).await;
     if offline {
@@ -613,7 +632,7 @@ async fn mutate_work(
     if !b.is_object() {
         return bad();
     }
-    if op.starts_with("delivery.") || op.starts_with("hook.") {
+    if op.starts_with("delivery.") || op.starts_with("hook.") || op.starts_with("chat.") {
         return denied();
     }
     if matches!(op.as_str(), "prompt.send" | "rule.add" | "exemption.add") {
@@ -668,6 +687,8 @@ pub async fn listen(s: Shared) -> Result<()> {
         .route("/v1/board", get(board))
         .route("/v1/protection", get(protection))
         .route("/v1/launch", get(launch_options).post(launch))
+        .route("/v1/workspace", get(conversations))
+        .route("/v1/workspace/{op}", post(conversation))
         .route("/v1/work", get(workspace))
         .route("/v1/work/{op}", post(mutate_work))
         .route("/v1/tasks", get(workspace))

@@ -21,6 +21,7 @@ mod setup;
 #[cfg(test)]
 mod simulation;
 mod work;
+mod workspace;
 use acb_core::{Result, home, macos};
 use std::{
     env,
@@ -52,7 +53,7 @@ fn human_request(dir: &Path, path: &str, body: &str) -> Result<serde_json::Value
         body.len()
     )?;
     let mut reply = String::new();
-    socket.take(65536).read_to_string(&mut reply)?;
+    socket.take(16_777_216).read_to_string(&mut reply)?;
     Ok(serde_json::from_str(
         reply
             .split_once("\r\n\r\n")
@@ -86,6 +87,7 @@ async fn main() -> ExitCode {
             | "context"
             | "draft"
             | "prompt"
+            | "chat"
             | "view"
     ) {
         return work::cli(&env::args().skip(1).collect::<Vec<_>>());
@@ -101,13 +103,21 @@ async fn main() -> ExitCode {
 }
 const USAGE: &str = concat!(
     "Usage: acb version|preflight|install|upgrade|rollback|uninstall|boot|up|down|",
-    "backup|serve|setup|undo|doctor|open|report|record-day"
+    "backup|serve|setup|undo|doctor|open|report|record-day|ask|chats|chat|isolate"
 );
 async fn run(cmd: &str) -> Result<()> {
     let home = home()?;
     if matches!(
         cmd,
-        "install" | "upgrade" | "rollback" | "uninstall" | "setup" | "undo"
+        "install"
+            | "upgrade"
+            | "rollback"
+            | "uninstall"
+            | "setup"
+            | "undo"
+            | "isolate"
+            | "ask"
+            | "chats"
     ) {
         human()?;
     }
@@ -126,6 +136,7 @@ async fn run(cmd: &str) -> Result<()> {
             human()?;
             reliability::record(&home, &env::args().skip(2).collect::<Vec<_>>())
         }
+        "isolate" => workspace::isolate(&home, env::args().nth(2).ok_or("Use acb isolate NAME.")?),
         "launch-input" => {
             let key = env::args().nth(2).ok_or("Missing launch key.")?;
             let data = human_request(
@@ -142,6 +153,7 @@ async fn run(cmd: &str) -> Result<()> {
         "serve" => service::serve(home).await,
         "setup" | "undo" => setup::change(&home, cmd == "undo"),
         "open" => open(&home),
+        "ask" | "chats" => workspace::cli(&home, cmd, env::args().skip(2).collect()),
         "doctor" => {
             let ready = match database::store(&home) {
                 Ok(db) => db.ready().await,

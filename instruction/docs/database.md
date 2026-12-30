@@ -110,3 +110,9 @@ Run `node tests/work.mjs` against disposable PostgreSQL to replay the ticket, co
 ## R3 launch correlation
 
 Migration 00010 adds a nullable launch UUID to agents and exposes it on cards. A session start carrying the preset name and UUID links the root card to a prebuilt definition. These fields are for display only. The existing session ownership checks still apply.
+
+## Workspace storage
+
+Migration 00014 adds conversations, conversation_turns and procedures. Each root maps to at most one conversation. A unique request UUID deduplicates submissions. The conversation lock serializes collection, pause, archive and interruption. Partial unique indexes guard one running turn per conversation and one running marked writer per checkout. Queued prompts and closed replies survive restarts. A change in session ownership, branch, folder or ticket interrupts active work and pauses the queue. A linked root cannot be deleted while it owns a conversation.
+
+Migration 00015 adds native pickup references and receipt checks, stale target protection, direct launch restrictions and a separate queue head for paginated conversations. Automatic completion needs the same actor, a recognized direct pickup, a matching native identifier, a current timestamp and a final state. Unrelated and duplicate events cannot overwrite the result. The prior agentdb.work interface remains compatible. Both down migrations protect active or retained history.

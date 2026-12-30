@@ -145,7 +145,7 @@ pub async fn serve(home: PathBuf) -> Result<()> {
         .collect::<std::result::Result<Vec<_>, _>>()?;
     atomic(&s.home.join("excluded"), excluded.join("\n").as_bytes())?;
     let marker = s.home.join("run/messages-enabled");
-    if cfg["checkout"]["messages"] == true {
+    if cfg["checkout"]["messages"] == true || cfg["workspace"]["messages"] == true {
         atomic(&marker, b"")?;
     } else if marker.is_file() {
         fs::remove_file(marker)?;

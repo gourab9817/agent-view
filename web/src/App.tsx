@@ -9,6 +9,7 @@ import { Launch } from "./Launch";
 import { Protection, type ProtectionData } from "./Protection";
 import { Work } from "./Work";
 import { examples } from "./examples";
+import { Workspace,isWorkspace } from "./Workspace";
 
 const preview=location.pathname==="/dev/cards";
 const route=()=>preview?location.hash.slice(1)||"/":location.pathname;
@@ -34,15 +35,20 @@ export function App(){
   const requests=waiting.filter(c=>c.request||c.column==="waiting_for_response");
   const card=cards.find(c=>"/a/"+c.agent===path);
   const panel=path==="/protection"||path==="/launch"||path==="/tasks"||path==="/jump"||path.startsWith("/a/")||path==="/waiting"||path==="/settings";
-  const boardPath=ticket?"/tickets":"/";
+  const [background,setBackground]=useState(path);
+  const base=panel?background:path;
+  const inWorkspace=!preview&&isWorkspace(base);
+  const boardPath=inWorkspace?base:ticket?"/tickets":preview?"/":"/board";
   function navigate(next:string){
+    if(!panel)setBackground(path);
     if(next!==path)history.pushState(null,"",preview?"#"+next:next);
     setPath(next);
-    if(next==="/"||next==="/tickets")setTicket(next==="/tickets");
+    if(next==="/"||next==="/board"||next==="/tickets")setTicket(next==="/tickets");
     mutation.reset();
   }
   function refresh(){
     setPending(0);
+    void client.invalidateQueries({queryKey:["workspace"]});
     void client.invalidateQueries({queryKey:["work"]});
     if(location.pathname==="/protection")void client.invalidateQueries({queryKey:["protection"]});
     void client.invalidateQueries({queryKey:["board"]});
@@ -61,7 +67,7 @@ export function App(){
     if(!disabled&&!mutation.isPending)mutation.mutate({url,body,method});
   };
   useEffect(()=>{
-    const pop=()=>{const p=route();setPath(p);if(p==="/"||p==="/tickets")setTicket(p==="/tickets")};
+    const pop=()=>{const p=route();setPath(p);if(p==="/"||p==="/tickets"||p==="/board")setTicket(p==="/tickets")};
     window.addEventListener("popstate",pop);
     let last=Date.now();
     const timer=setInterval(()=>{
@@ -73,10 +79,10 @@ export function App(){
   useEffect(()=>{
     if(!data?.token)return;
     const feed=new EventSource("/v1/stream");
-    feed.onopen=()=>setLost(false);
+    feed.onopen=()=>{setLost(false);hover.current=false};
     feed.onerror=()=>setLost(true);
     feed.addEventListener("reload",()=>{
-      if(hover.current)setPending(n=>n+1);
+      if(hover.current&&document.querySelector(".agent:hover"))setPending(n=>n+1);
       else refresh();
     });
     return ()=>feed.close();
@@ -102,7 +108,7 @@ export function App(){
       if(k==="g"){prefix.current=Date.now();return}
       if(Date.now()-prefix.current<1200){
         prefix.current=0;
-        if(k==="b"||k==="w"||k==="t")navigate(k==="b"?"/":k==="w"?"/waiting":"/tickets");
+        if(k==="b"||k==="w"||k==="t")navigate(k==="b"?(preview?"/":"/board"):k==="w"?"/waiting":"/tickets");
         return;
       }
       if(!panel&&k==="/"){e.preventDefault();document.getElementById("search")?.focus()}
@@ -119,10 +125,14 @@ export function App(){
   const title=card?card.agent+" · "+card.name:path==="/settings"?"Health and settings":path==="/waiting"?"Waiting":"Agent";
   const error=mutation.error&&<p role="alert" className="warning">{mutation.error.message}</p>;
   return <>
+    {inWorkspace?<Workspace path={base} go={navigate} cards={cards} token={data?.token??""} disabled={disabled}
+      error={query.error?.message} lost={lost||!!data?.offline} failures={Object.keys(data?.failures??{})}
+      protection={!!coverage.error||!!gaps?.length} refresh={refresh}/>:<>
     <header>
       <strong><Columns3 size={18} aria-hidden/>Agent Control Board</strong>
       <nav aria-label="Board views">
-        <button aria-pressed={!ticket} onClick={()=>navigate("/")}><Columns3 size={15}/>Agents</button>
+        {!preview&&<button onClick={()=>navigate("/")}>Workspace</button>}
+        <button aria-pressed={!ticket} onClick={()=>navigate(preview?"/":"/board")}><Columns3 size={15}/>Agents</button>
         <button aria-pressed={ticket} onClick={()=>navigate("/tickets")}><Ticket size={15}/>Tickets</button>
         {!preview&&<button disabled={!data} onClick={()=>navigate("/tasks")}>Work</button>}
         {!preview&&<button aria-pressed={path==="/protection"} disabled={!data} onClick={()=>navigate("/protection")}>Protection</button>}
@@ -150,7 +160,7 @@ export function App(){
       </div>
       {ticket&&cards.length===0&&<p>No tickets yet.</p>}
       <footer><kbd>J</kbd><kbd>K</kbd> Move through waiting cards <kbd>Enter</kbd> Open <kbd>⌘ K</kbd> Jump to</footer>
-    </main>
+    </main></>}
     {panel&&<Panel key={path} title={path==="/protection"?"Checkout protection":path==="/launch"?"Start agent":path==="/tasks"?"Ticket work":path==="/jump"?"Jump to":title} close={()=>navigate(boardPath)}>
       {error}
       {disabled&&<p className="notice">{preview?"Read-only preview":"Changes paused. Reconnect before taking action."}</p>}
@@ -168,7 +178,7 @@ export function App(){
 }
 function Jump({cards,go}:{cards:Card[];go:(path:string)=>void}){
   const [search,set]=useState("");
-  const destinations=[["Agents","/"],["Tickets","/tickets"],["Waiting","/waiting"],...cards.map(c=>[c.agent+" · "+c.name+" · "+(c.ticket||"Unassigned"),"/a/"+c.agent])];
+  const destinations=[["Workspace","/"],["Agents","/board"],["Needs you","/inbox"],["Library","/library"],["Tickets","/tickets"],["Waiting","/waiting"],...cards.map(c=>[c.agent+" · "+c.name+" · "+(c.ticket||"Unassigned"),"/a/"+c.agent])];
   const hits=destinations.filter(([name])=>name.toLowerCase().includes(search.toLowerCase()));
   return <section><input aria-label="Find an agent, ticket or screen" autoFocus value={search} onChange={e=>set(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"&&hits.length)go(hits[0][1])}}/>
     {hits.map(([name,p])=><button className="wait-row" key={p} onClick={()=>go(p)}>{name}</button>)}</section>

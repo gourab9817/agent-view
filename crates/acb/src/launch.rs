@@ -86,7 +86,7 @@ pub fn options(home: &Path, cfg: &Value) -> Value {
         .collect::<Vec<_>>();
     json!({"v":1,"enabled":cfg["terminal"]["enabled"]==true,"folders":folders,"presets":presets})
 }
-fn prepare(home: &Path, cfg: &Value, b: &Value) -> Result<Plan> {
+fn prepare(home: &Path, cfg: &Value, b: &Value, id: Uuid) -> Result<Plan> {
     let choices = options(home, cfg);
     let brand = b["brand"].as_str().ok_or("Select a brand.")?;
     let name = b["preset"].as_str().ok_or("Select a preset.")?;
@@ -129,7 +129,6 @@ fn prepare(home: &Path, cfg: &Value, b: &Value) -> Result<Plan> {
     if home.chars().chain(acb.chars()).any(char::is_control) {
         return Err("Unsafe board path.".into());
     }
-    let id = Uuid::new_v4();
     let key = Uuid::new_v4().to_string();
     let command = format!(
         "cd {} && export ACB_HOME={} ACB_LAUNCH_ID={id} ACB_PRESET={} && acb_text=$({} launch-input {key}) && exec {} {flag} {} -- \"$acb_text\"",
@@ -147,8 +146,19 @@ fn prepare(home: &Path, cfg: &Value, b: &Value) -> Result<Plan> {
         id,
     })
 }
+pub fn configured(home: &Path, cfg: &Value, b: &Value) -> bool {
+    let mut probe = b.clone();
+    if !probe.is_object() {
+        return false;
+    }
+    probe["prompt"] = json!("Check configuration");
+    prepare(home, cfg, &probe, Uuid::nil()).is_ok()
+}
 pub async fn start(s: &Shared, b: &Value) -> Result<Uuid> {
-    let plan = prepare(&s.home, &*s.config.read().await, b)?;
+    start_with_id(s, b, Uuid::new_v4()).await
+}
+pub async fn start_with_id(s: &Shared, b: &Value, id: Uuid) -> Result<Uuid> {
+    let plan = prepare(&s.home, &*s.config.read().await, b, id)?;
     s.prompts.lock().await.put(
         &plan.key,
         b["prompt"].as_str().ok_or("Missing prompt.")?,
@@ -173,6 +183,9 @@ pub async fn start(s: &Shared, b: &Value) -> Result<Uuid> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    fn prepare(root: &Path, cfg: &Value, b: &Value) -> Result<Plan> {
+        super::prepare(root, cfg, b, Uuid::new_v4())
+    }
     #[test]
     fn only_configured_presets_and_folders_can_start() {
         let root = std::env::current_dir().unwrap().canonicalize().unwrap();

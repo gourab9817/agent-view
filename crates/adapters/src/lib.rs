@@ -147,6 +147,14 @@ pub fn adapt(raw: &Value) -> Result<Value> {
     };
     let tool = &i["tool_name"];
     let mut detail = json!({"tool":tool,"tool_use_id":i["tool_use_id"],"input":i["tool_input"],"message":msg,"reason":i["reason"]});
+    if let Some(turn) = i["turn_id"]
+        .as_str()
+        .or_else(|| i["prompt_id"].as_str())
+        .filter(|s| !s.is_empty() && s.len() <= 256 && !s.contains("[masked]"))
+    {
+        detail["native_turn"] = json!(turn);
+        detail["outcome"] = json!(state);
+    }
     if kind == "SessionStart" {
         if raw["launch_id"].is_string() && raw["preset"].is_string() {
             detail["launch_id"] = raw["launch_id"].clone();

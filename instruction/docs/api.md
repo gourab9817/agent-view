@@ -162,3 +162,20 @@ The new window calls `acb launch-input` with a single-use random key to fetch th
 ## Observer sections
 
 `GET /v1/board` includes a brands object mapping registered IDs to display names. Cards also carry brand_name and an optional launch_id. Observer capabilities for answer, open_terminal and checkout are all no. The agent socket refuses work commands for observers. Their lifecycle events use the same local verified hook transport.
+
+## Workspace
+
+The human page uses the existing login and CSRF checks. Read `GET /v1/workspace` with optional numeric `thread` and `before`. The response contains conversation summaries, available roots, procedures and notice capability. A selected conversation includes up to 50 turns, the current queue head, the last 60 session events, the latest readable result ID and a launch hint. Refresh on stream reload. A visible card alone does not authorize collection.
+
+POST a JSON object to `/v1/workspace/{operation}`. Body text uses a maximum of 8,000 UTF-8 bytes, saved instructions 3,000 bytes and titles 120 bytes. Human input with recognized credentials or forbidden controls is rejected.
+
+| Operation | Inputs |
+| --- | --- |
+| post | body, nonce UUID. For a new session optionally title, ticket, agent number, demo or start. For a follow-up use thread and expected agent number, zero for unassigned. Optional coding requests an exclusive managed checkout. |
+| attach | thread and visible active root agent number |
+| edit | thread plus title, pinned, paused, archived, seen turn ID or ticket for an unassigned session |
+| cancel, interrupt | thread and id of a queued or running turn respectively |
+| launch | thread, queued turn id, configured brand, preset, folder and terminal |
+| save, remove | name of a custom procedure. Save also requires body. |
+
+The service supplies visibility, demo replies and delivery IDs. Agents have no access to these operations. The separate human CLI socket /workspace permits only post and page. `acb chat take ID` and `acb chat update|reply|fail ID --body TEXT` use the existing agent work socket. The service derives the caller and checkout. Replies from the wrong root, late writes and repeated pickup are rejected. See [workspace](workspace.md) for examples.

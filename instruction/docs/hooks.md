@@ -157,3 +157,7 @@ Use the installed version's [local plugin loading mechanism](https://opencode.ai
 The bridge maps creation, work, completion, interruption, failure and deletion to common events. Only session ID, folder and event name pass through standard input. The hook adds normal process and repository metadata. It ignores an unknown process ancestor. Verify that the native process is named opencode. A shared runtime name cannot establish identity. A detached server may represent several sessions and may outlive its terminal. No terminal focus, prompt delivery, permissions, agent commands, transcript collection or checkout controls are provided for this brand.
 
 Check a new card, ticket grouping and state transitions in the OpenCode section. Remove the isolated plugin entry and test-only variables to stop observing. If no card arrives, check the exact directory, process identity, plugin event shapes and rebuilt hook before changing code. Do not relax the ancestry check.
+
+## Workspace pickup
+
+The adapters retain a bounded nonempty native turn_id or prompt_id and the normalized outcome for receipt matching. A direct `acb chat take NUMBER` command can be paired with a later final Stop from the same root and native turn. A missing or ambiguous identifier requires an explicit reply. Child messages and uncertain results stay in activity. The hook finds the nearest Git directory or gitfile. Only reciprocal .acb-worktrees metadata supplies a linked branch.

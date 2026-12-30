@@ -1,5 +1,9 @@
 # Progress
 
+## 2026-12-30 — Prompt-first workspace
+
+Implemented [the workspace plan](workspace.md) and retained the classic board at /board. The browser and human CLI share durable conversations, shortcuts and an agent-specific queue. The service tracks exact receipts, managed coding turns, interruptions and handoffs. The [trial](operations.md#try-the-workspace-without-a-live-agent) works without touching agent settings. Local checks cover the database, synthetic agents, rendering and recovery. See [handoff](handoff.md) for live testing, worktree and browser gaps.
+
 ## 2026-12-30 — Apple Terminal dashboard login
 
 The CLI and socket service now use short macOS process records for parent checks. Full records can be unavailable for a system-owned login helper. The caller still needs a same-user acb process and a complete non-agent chain. Doctor reports the local login check without exposing identifiers or environment values. Regression tests cover the native record format, simulated login ancestry, agent parents and incomplete chains. Confirm the actual dashboard launch after restarting the foreground service. See [troubleshooting](operations.md#if-apple-terminal-cannot-open-the-dashboard).

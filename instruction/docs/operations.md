@@ -2,6 +2,28 @@
 
 This is a local test build. Keep paid agents, real destinations, automatic answers and terminal launch disabled until the owner approves the live checks in the engineering handoff. A hook that was never installed, trusted or invoked cannot protect a tool call.
 
+## Try the workspace without a live agent
+
+From the repository root, stop the previous foreground trial with Ctrl-C if it is running. Use the same private ACB_HOME in both personal human terminals. The trial folder below is disposable. Keep the database running across a service restart. Boot backs up existing data and applies pending migrations.
+
+```sh
+export ACB_HOME="$PWD/target/board-trial"
+bin/acb boot
+```
+
+In the second terminal, run the following commands from the same repository.
+
+```sh
+export ACB_HOME="$PWD/target/board-trial"
+bin/acb open
+bin/acb ask --demo '\support Draft a client creation request'
+bin/acb chats
+```
+
+Open the new session in Workspace. Add a follow-up, check Outputs and handoff, then create a second conversation using **New session → Local simulation**. Select **Save locally** to keep a prompt for later pickup. The simulation uses fixed examples. It cannot search a real service. Board opens the previous dashboard. Installed users can replace `bin/acb` with `"$ACB_HOME/current/acb"` after upgrading.
+
+A monitored agent must collect the exact queued turn with `acb chat take NUMBER` inside that agent. Reply using `acb chat reply NUMBER --body 'Result'`. Live windows, notices and hands-free delivery are opt-in. See instruction/docs/workspace.md in the source tree for verified destinations, worktrees and recovery. Never put secrets in prompts or replies. Terminal arguments can remain in history. Check the destination before retrying any uncertain action.
+
 ## 23 · Prepare and install
 
 From source, use the pinned Rust toolchain, Node, pnpm, Xcode command line tools, PostgreSQL 18 clients and Rancher Desktop in dockerd mode. See instruction/docs/requirements.md in the repository. Start Rancher once. Check that the personal rancher-desktop context uses the local socket under ~/.rd. If the image is absent, the operator can fetch it once.

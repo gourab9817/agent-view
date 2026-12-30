@@ -1,0 +1,133 @@
+/* Keep the conversation, its context and its composer independently scrollable. */
+.workspace {height:100dvh;display:flex;flex-direction:column;overflow-wrap:anywhere}
+.workspace header {padding:12px 20px;gap:12px}
+.ws-logo {display:inline-grid;place-items:center;width:26px;height:26px;border-radius:6px;background:var(--color-ink);color:var(--color-surface)}
+.workspace nav b {font-size:12px;line-height:18px;min-width:18px;border:var(--line);border-radius:6px}
+.workspace select {max-width:100%;min-width:0;min-height:32px;border:var(--line);border-radius:6px;background:var(--color-surface);padding:6px 8px;color:inherit;text-overflow:ellipsis}
+.workspace input {min-width:0}
+.workspace .attention,.ws-blockers button {color:var(--color-answer)}
+.workspace .ws-grid {padding:0;display:flex;flex:1;min-height:0;width:100%;background:var(--color-surface)}
+.ws-rail,.ws-activity {display:flex;flex-direction:column;gap:12px;flex:0 0 252px;padding:16px;min-width:0;background:var(--color-ground);overflow:auto}
+.ws-rail {border-right:var(--line)}
+.ws-rail .search {margin:0;min-height:36px}
+.ws-rail .search input {width:100%}
+.ws-rail .ws-line {justify-content:space-between}
+.ws-rail h2,.ws-activity h3 {font-size:12px;font-weight:600;color:var(--color-ink-2)}
+.session-list {overflow:auto;min-height:56px;flex:1}
+.session-list button,.ws-activity button {width:100%;background:transparent;border-color:transparent;text-align:left;justify-content:start;gap:4px;padding:8px;margin-bottom:4px}
+.session-list button {display:grid;grid-template-columns:minmax(0,1fr)}
+.session-list button span {display:block}
+.session-list button span svg {display:inline;margin-right:4px}
+.session-list button[aria-current],.session-list button:enabled:hover,.ws-rail .ws-line button:enabled:hover,.ws-activity button:enabled:hover {background:var(--color-surface);border-color:var(--color-line)}
+.ws-rail .ws-line button,.ws-work,.turn button {font-size:12px;padding:4px 8px;min-height:28px;background:transparent}
+.ws-line {display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
+.ws-head {display:flex;align-items:center;gap:8px;padding:16px 24px;border-bottom:var(--line);flex-wrap:wrap}
+.ws-head>div:first-child {flex:1;min-width:140px}
+.ws-head h1 {font-size:15px}
+.ws-head button {padding:4px 8px;font-size:12px}
+.ws-head button[aria-pressed=true] {background:var(--color-ground)}
+.ws-settings {order:2;flex:1 0 100%;flex-wrap:wrap}
+.ws-settings input {display:block;width:100%}
+.conversation {flex:1;min-width:0;min-height:0;display:flex;flex-direction:column}
+.conversation-log {flex:1;overflow:auto;min-height:0;display:flex;flex-direction:column;scroll-padding:16px}
+.ws-welcome,.log-body,.ws-page,.composer {width:min(720px,calc(100% - 48px));margin-inline:auto}
+.ws-welcome {margin-block:auto;padding:32px 0 20px}
+.ws-eyebrow {display:inline-flex;gap:8px;font-size:12px;font-weight:600;padding:4px 8px;border:var(--line);border-radius:6px;background:var(--color-ground);margin-bottom:16px}
+.ws-welcome h1 {font-size:clamp(20px,3vw,32px);letter-spacing:-.03em;line-height:1.25}
+.ws-welcome>p,.ws-page>p {font-size:15px;color:var(--color-ink-2);margin-top:8px;max-width:500px}
+.starters {display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:24px}
+.starters button {align-items:start;flex-direction:column;gap:4px;border-radius:8px;padding:16px;text-align:left}
+.starters button:hover {border-color:var(--color-ink-2)}
+.composer {display:block;padding:12px 16px;border:1px solid var(--color-ink-2);border-radius:12px;margin-top:12px;margin-bottom:24px}
+.composer:focus-within {border-color:var(--color-working);outline:1px solid var(--color-working)}
+.composer textarea {padding:4px 0;border:none;outline:none;font-size:15px;min-height:64px;max-height:24dvh;resize:vertical}
+.composer textarea:focus-visible {outline:0}
+.composer>small {margin-top:8px}
+.composer-tools {margin-top:8px}
+.composer-tools input:not([type=checkbox]) {width:140px}
+.composer-tools button {margin-left:auto}
+.composer-tools select {max-width:min(240px,100%)}
+.ws-code {display:flex;gap:4px;align-items:center;flex:0;cursor:pointer}
+.ws-code input {min-height:0;accent-color:var(--color-working)}
+.suggestions {max-height:16dvh;overflow:auto}
+.suggestions button {font:12px ui-monospace,monospace}
+.log-body {padding-block:24px}
+.turn {margin-bottom:24px}
+.turn p,.ws-activity p,.procedure p,.composer details p {white-space:pre-wrap;line-height:1.6;margin-top:8px}
+.turn p {font-size:15px}
+.turn .ws-line {min-height:20px}
+.turn .ws-line:empty {display:none}
+.user-note {background:var(--color-ground);border-radius:8px;padding:12px 16px;margin-left:8%}
+.user-note .ws-line:last-child {margin-top:8px}
+.user-note summary {font-size:12px;color:var(--color-ink-2)}
+.state {font-size:12px;margin-left:auto;text-transform:capitalize}
+.state.answered {color:var(--color-done)}
+.state.running,.progress {color:var(--color-working)}
+.state.failed,.state.interrupted {color:var(--color-stalled)}
+.reply {padding-block:16px 4px}
+.reply button {margin-left:auto}
+.ws-blockers {padding:8px 16px;border-top:var(--line);display:flex;flex-wrap:wrap;gap:8px;max-height:14dvh;overflow:auto}
+.connect,.ws-procedure {border:var(--line);border-radius:8px;padding:16px;margin:16px 0;display:grid;gap:12px;min-width:0;grid-template-columns:minmax(0,1fr)}
+.connect .ws-line select {flex:1}
+.connect .launch {padding:8px}
+.ws-activity {flex-basis:268px;border-left:var(--line)}
+.ws-activity button {justify-content:space-between;padding:4px}
+.ws-activity button svg {flex-shrink:0}
+.ws-activity .worker {margin-left:12px;padding-left:12px;border-left:var(--line)}
+.ws-activity .event {border-top:var(--line);padding-top:8px}
+.ws-page {padding:32px 16px;overflow:auto;min-width:0}
+.ws-page h2 {margin-top:24px}
+.ws-page .procedure {padding:20px 0;border-top:var(--line)}
+.procedure code {margin-right:auto}
+.ws-procedure {margin-block:24px;background:var(--color-ground)}
+.ws-procedure h2 {margin:0}
+.ws-procedure input,.ws-procedure textarea {width:100%}
+.ws-page .wait-row {border-radius:0;justify-content:space-between;padding:16px 4px}
+.ws-page>.wait-row:first-of-type {margin-top:16px}
+@media (max-width:1100px) {
+  .ws-rail {flex-basis:212px;padding:12px}
+  .ws-activity {flex-basis:220px;padding:12px}
+  .workspace header {gap:8px;padding:8px 12px}
+  .workspace nav {margin:0}
+  .workspace nav button {padding-inline:8px}
+}
+@media (max-width:920px) {
+  .workspace {height:auto;min-height:100dvh}
+  .workspace .ws-grid {display:grid;grid-template-columns:200px minmax(0,1fr);align-content:start}
+  .ws-rail {grid-row:1/3;max-height:calc(100dvh - 60px);position:sticky;top:60px}
+  .conversation {min-height:calc(100dvh - 112px)}
+  .conversation-log {flex:auto;max-height:65dvh}
+  .ws-activity {grid-column:2;border-top:var(--line);border-left:0}
+  .composer,.log-body,.ws-welcome,.ws-page {width:calc(100% - 32px)}
+}
+@media (max-width:680px) {
+  .workspace header {position:static}
+  .workspace header button {padding-inline:6px}
+  .workspace nav {flex-wrap:wrap;justify-content:space-between}
+  .workspace nav button {font-size:12px;padding:4px;gap:4px}
+  .workspace .ws-grid {display:flex;flex-direction:column}
+  .ws-rail {border-right:none;border-bottom:var(--line);flex:auto;position:static;display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px}
+  .ws-rail h2,.ws-work {display:none}
+  .session-list {display:flex;gap:8px;min-height:0;align-items:center}
+  .session-list button {max-width:180px;min-width:128px;margin:0}
+  .ws-head {padding:12px}
+  .ws-welcome {padding-block:16px 0}
+  .starters {gap:8px;margin-top:16px}
+  .starters button {padding:8px;font-size:12px}
+  .conversation {min-height:0}
+  .composer {margin-bottom:12px;padding:8px 12px}
+  .composer-tools input:not([type=checkbox]) {width:124px}
+  .composer-tools select {max-width:140px}
+  .composer textarea {max-height:140px}
+  .ws-activity {flex:auto}
+  .ws-page {padding:16px 0}
+  .ws-page .ws-line {gap:4px}
+  .user-note {margin-left:0}
+}
+.ws-outputs {font-size:12px;padding:0 24px;overflow:auto;max-height:36dvh;flex-shrink:0}
+.ws-outputs>summary {color:var(--color-ink-2)}
+.ws-outputs[open] {border-bottom:var(--line);padding-bottom:12px}
+.ws-outputs h3,.ws-outputs small {margin-top:12px}
+.ws-outputs pre {max-height:18dvh}
+.workspace .ws-head h1 {overflow:auto;max-height:12dvh}
+@media(max-width:680px){.ws-outputs{padding:0 12px}}

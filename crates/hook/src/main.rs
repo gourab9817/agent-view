@@ -85,6 +85,26 @@ fn read_reply(socket: &mut UnixStream, wait: u64, checkout: bool) -> Result<Valu
     }
     Ok(serde_json::from_str(data)?)
 }
+fn repository(cwd: &Path) -> (Option<std::path::PathBuf>, Option<String>) {
+    for path in cwd.ancestors() {
+        let dot = path.join(".git");
+        let Ok(meta) = std::fs::symlink_metadata(&dot) else {
+            continue;
+        };
+        if meta.is_file() {
+            // Linked worktrees have a gitfile. Never follow its arbitrary target in a hook.
+            let branch =
+                acb_core::worktree::metadata(path).and_then(|dir| acb_core::worktree::head(&dir));
+            return (Some(path.to_owned()), branch);
+        }
+        if !meta.is_dir() {
+            break;
+        }
+        let branch = acb_core::worktree::head(&dot);
+        return (Some(path.to_owned()), branch);
+    }
+    (None, None)
+}
 fn run(brand: &str, denied: &mut bool) -> Result<()> {
     let mut input: Value = serde_json::from_reader(io::stdin().take(1024 * 1024))?;
     let pre = input["hook_event_name"] == "PreToolUse";
@@ -115,15 +135,7 @@ fn run(brand: &str, denied: &mut bool) -> Result<()> {
     if actual != brand {
         return Ok(());
     }
-    let mut repo = None;
-    let mut branch = None;
-    if let Some(path) = Path::new(cwd).ancestors().find(|p| p.join(".git").is_dir()) {
-        repo = Some(path);
-        if let Ok(s) = std::fs::read_to_string(path.join(".git/HEAD")) {
-            branch = s.trim().strip_prefix("ref: refs/heads/").map(str::to_owned)
-        }
-    }
-    let repo_path = repo.map(Path::to_owned);
+    let (repo_path, branch) = repository(Path::new(cwd));
     let permission = input["hook_event_name"] == "PermissionRequest";
     let compact = input["hook_event_name"] == "PreCompact";
     let at = RealClock.now_ms();
@@ -215,6 +227,18 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn linked_worktree_stops_the_search_at_its_own_root() {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../target")
+            .canonicalize()
+            .unwrap()
+            .join(Uuid::new_v4().to_string());
+        std::fs::create_dir_all(dir.join("src")).unwrap();
+        std::fs::write(dir.join(".git"), "gitdir: ignored").unwrap();
+        assert_eq!(repository(&dir.join("src")), (Some(dir.clone()), None));
+        std::fs::remove_dir_all(dir).unwrap();
+    }
     #[test]
     fn interim_response_is_not_an_approval() {
         let interim = "HTTP/1.1 102 Processing\r\n\r\n";

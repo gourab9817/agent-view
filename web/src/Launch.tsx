@@ -3,7 +3,7 @@ import {useEffect, useState} from "react";
 import {useMutation, useQuery} from "@tanstack/react-query";
 import {api,brands,type Card,type Brand} from "./board";
 
-interface Options {
+export interface Options {
   enabled:boolean;
   folders:string[];
   presets:Partial<Record<Brand,string[]>>;

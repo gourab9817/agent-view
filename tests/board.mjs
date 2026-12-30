@@ -33,6 +33,10 @@ const server=createServer(async(req,res)=>{
      writes.push([req.url,JSON.parse(b),req.headers["x-acb-token"]]);
    }
    res.writeHead(200,{"Content-Type":"application/json"});
+   if(req.url.startsWith("/v1/workspace")){
+     res.end(JSON.stringify({sessions:[],turns:[],activity:[],targets:[],library:[],notify:false}));
+     return;
+   }
    if(req.url==="/v1/launch"){
      res.end(JSON.stringify(req.method==="GET"?{enabled:true,folders:["/test"],presets:{claude_code:["review"],codex:["qa"]}}:{launch_id:"fixture-1"}));
      return;
@@ -66,6 +70,10 @@ try{
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  await page.setViewportSize({width:1440,height:940});
  await page.goto(url);
+ await page.getByRole("heading",{name:"What are you working on?"}).waitFor();
+ await page.getByRole("button",{name:"Draft a request",exact:false}).click();
+ assert.equal(await page.getByLabel("Prompt",{exact:true}).inputValue(),"\\support ");
+ await page.getByRole("button",{name:"Board",exact:true}).click();
  await page.locator('[data-card="A200"]').waitFor({state:"attached"});
  assert.equal(await page.locator("[data-card]").count(),200);
  await page.keyboard.press("j");await page.keyboard.press("Enter");

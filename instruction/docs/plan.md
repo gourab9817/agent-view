@@ -1,5 +1,7 @@
 # Build plan
 
+- [x] The [prompt-first workspace plan](workspace.md) follows step 30. Local implementation covers the front page, CLI, conversation lifecycle, isolated coding, receipts and handoff. See [results](results.md) for evidence and [handoff](handoff.md) for acceptance still pending.
+
 **After R3** — Read [the engineering handoff](handoff.md) first. Steps 0, 2–10 and 14–22 have local implementation checks. See [operations](operations.md) for the daily setup and live gates for steps 23–30. Step 1 still needs live probes. Steps 11–13 remain partial. Live confirmation is tracked separately for every release.
 
 The original 23 steps cover product development. Steps 23–30 cover installation and everyday operation. Record implementation evidence and live acceptance separately.

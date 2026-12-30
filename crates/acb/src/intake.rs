@@ -91,6 +91,15 @@ async fn handle(s: Shared, mut stream: UnixStream) -> Result<()> {
             .ok_or("expired launch")?;
         return respond(&mut stream, &json!({"prompt":prompt})).await;
     }
+    if path == "/workspace" {
+        macos::human_cli(peer).map_err(|_| "human terminal required")?;
+        let op = raw["op"].as_str().ok_or("missing action")?;
+        if !matches!(op, "page" | "post") {
+            return Err("unsupported command".into());
+        }
+        let reply = crate::workspace::human(&s, op, raw["data"].clone()).await?;
+        return respond(&mut stream, &reply).await;
+    }
     if path == "/open" {
         if macos::human_cli(peer).is_err() {
             return Err("agent cannot log in".into());

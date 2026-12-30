@@ -1,5 +1,18 @@
 # Local verification and live acceptance
 
+## 30 December 2026 · Prompt-first workspace
+
+| Check | Evidence |
+| --- | --- |
+| Workspace and regression | Static React tests cover routes, destinations, child blocking, shortcut selection, escaped output, activity and handoff. Rust tests cover validation, human refusal, worktree metadata and the existing service. |
+| Disposable PostgreSQL 18 | Concurrent duplicate sends and double pickup, isolation across agents, open requests, ordered follow-ups, visibility, pause, archive, failures, recovery, launch restrictions, coding conflicts and native receipt matching passed. |
+| Service | Login, CSRF, private operation refusal, rejected sensitive input, demo and follow-up, disabled launch, cross-target rejection, synthetic agent progress, explicit reply and matching native Stop passed. No agent provider was used. |
+| Storage | Abrupt restart passed. During a 60.8-second database outage all 1,000 synthetic event IDs were recovered, masked and verified in a fresh restore. |
+| Performance | 30 concurrent database connections, no failed transactions, write p95 7.1 ms. 500 fixture hook launches spooled, p95 6.97 ms. Timings are single local observations. |
+| Packaging | Both arm64 binaries verified with temporary signatures. Archive manifest and checksum passed. |
+
+The browser automation fixture now enters the classic board from Workspace. The browser, actual worktree creation, paid sessions, agent trust, desktop actions and live receipts were not exercised in this batch. See the [handoff](handoff.md#workspace-handoff).
+
 ## 30 December 2026 · R1c delivery and safeguards
 
 | Check | Observed in local simulation |

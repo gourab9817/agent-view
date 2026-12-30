@@ -123,11 +123,15 @@ async fn git(root: &Path, args: &[&str]) -> Result<Vec<u8>> {
     }
     Ok(out.stdout)
 }
+fn verified_checkout(root: &Path) -> bool {
+    std::fs::symlink_metadata(root.join(".git")).is_ok_and(|m| m.is_dir())
+        || acb_core::worktree::metadata(root).is_some()
+}
 pub(crate) async fn checkout_snapshot(event: &Value) -> Result<(String, String)> {
     let row = json!({"cwd":event["cwd"],"root":event["repo_path"],"branch":event["branch"]});
     let root = Path::new(row["root"].as_str().ok_or("No working tree")?);
     let command = acb_core::checkout::command(&event["detail"]["input"]);
-    if !root.join(".git").is_dir()
+    if !verified_checkout(root)
         || command.split_whitespace().any(|v| {
             v.starts_with("-C")
                 || v.starts_with("--git-dir")
@@ -147,6 +151,7 @@ async fn fingerprint(row: &Value) -> Result<String> {
         let root = Path::new(row["root"].as_str().ok_or("missing repository")?);
         if !root.is_absolute()
             || root.canonicalize()? != root
+            || !verified_checkout(root)
             || !Path::new(row["cwd"].as_str().ok_or("no folder")?)
                 .canonicalize()?
                 .starts_with(root)
@@ -313,6 +318,10 @@ pub async fn agent(s: &Shared, pid: i32, birth: i64, brand: &str, raw: &Value) -
                 | "message.list"
                 | "context.get"
                 | "prompt.take"
+                | "chat.take"
+                | "chat.update"
+                | "chat.reply"
+                | "chat.fail"
                 | "draft.add"
                 | "draft.publish"
                 | "draft.receipt"
@@ -346,6 +355,30 @@ pub async fn agent(s: &Shared, pid: i32, birth: i64, brand: &str, raw: &Value) -
         }
     }
     let no = row["no"].as_i64().ok_or("no agent")?;
+    if op.starts_with("chat.") {
+        let _serial = s.ingest.lock().await;
+        if !crate::delivery::clear(s) || s.waking().await {
+            return Ok(error("pending", "Wait for session checks to finish."));
+        }
+        let mut input = json!({"id":b["id"],"body":b["body"],"pid":pid,"birth":birth});
+        if let Some(root) = row["root"].as_str().map(Path::new)
+            && root.is_absolute()
+            && root.canonicalize().is_ok_and(|p| p == root)
+            && Path::new(row["cwd"].as_str().unwrap_or(""))
+                .canonicalize()
+                .is_ok_and(|p| p.starts_with(root))
+            && !excluded(&s.home, root.to_str().unwrap_or(""))
+            && verified_checkout(root)
+        {
+            input["root"] = row["root"].clone();
+        }
+        let mut reply = s.store.work(Some(no), op, &input).await?;
+        reply["v"] = json!(1);
+        if reply["error"].is_null() {
+            s.changed()
+        }
+        return Ok(reply);
+    }
     let mut reply = if let Some(name) = op.strip_prefix("view.") {
         view(s, no, name, &b).await?
     } else {

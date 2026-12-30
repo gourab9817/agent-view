@@ -1,6 +1,8 @@
 # Agent Control Board
 
-A local macOS dashboard for Claude Code and Codex, with a watch-only OpenCode section.
+A local macOS workspace for parallel engineering sessions, powered by monitored Claude Code and Codex terminals with a watch-only OpenCode section.
+
+**Try it locally** with the [two-terminal trial](instruction/docs/operations.md#try-the-workspace-without-a-live-agent). Open Workspace for Quick Ask, separate conversations, Needs you and the Library. Choose Local simulation for an example response without a live agent. The [workspace guide](instruction/docs/workspace.md) covers terminal prompts, reviews, support drafts, isolated checkouts and handoffs. The original board is available at `/board`.
 
 **Continuing the project?** Start with the [engineering handoff](instruction/docs/handoff.md) for the remaining work, test commands and acceptance checklist.
 
@@ -30,7 +32,7 @@ make dev
 - `make build` builds the Vite page before Cargo embeds it in `bin/acb`. Check the two binaries with `bin/acb version` and `bin/acb-hook version`.
 - `make check` runs Rust tests, Clippy, formatting, cargo-deny, Vitest, the TypeScript checker and local agent simulations. It needs no database. The first build and advisory checks require network access.
 - `make sign` rebuilds and verifies temporary ad hoc signatures. See the Makefile for persistent signing with `make sign SIGN_IDENTITY="ACB Local"`.
-- `make dev` serves the preview at [127.0.0.1:7420](http://127.0.0.1:7420). Stop it with Ctrl-C.
+- `make dev` serves the [static card preview](http://127.0.0.1:7420/dev/cards) without the service. Stop it with Ctrl-C before starting the connected workspace.
 - `make hooks` enables the repository's pre-commit check on a new clone. It refuses to override a different hooks path or existing pre-commit hook.
 - `make test-db` starts an isolated PostgreSQL 18 container in local Rancher Desktop and runs the 30-connection tests. Pull `postgres:18.7-trixie` first.
 

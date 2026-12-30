@@ -419,6 +419,11 @@ async fn http_round_trip(s: &Shared) {
             .await
             .starts_with("HTTP/1.1 403")
     );
+    assert!(
+        http(s.port, "POST", "workspace/post", &header, "{}")
+            .await
+            .starts_with("HTTP/1.1 403")
+    );
     let seen = format!("agents/{}/seen", first["no"]);
     assert!(
         http(s.port, "POST", &seen, &header, "{}")
@@ -432,7 +437,15 @@ async fn http_round_trip(s: &Shared) {
             .await
             .starts_with("HTTP/1.1 200")
     );
-    for op in ["delivery.queue", "hook.checkout", "delivery.finish"] {
+    for op in [
+        "delivery.queue",
+        "hook.checkout",
+        "delivery.finish",
+        "chat.ready",
+        "chat.take",
+        "chat.post",
+        "chat.page",
+    ] {
         assert!(
             http(s.port, "POST", &format!("work/{op}"), &header, "{}")
                 .await
@@ -492,6 +505,7 @@ async fn http_round_trip(s: &Shared) {
     assert!(created.starts_with("HTTP/1.1 200"));
     let board = http(s.port, "GET", "tasks", &header, "").await;
     assert!(board.starts_with("HTTP/1.1 200") && board.contains("Smoke"));
+    workspace_round_trip(s, &header).await;
     let settings = json!({"excluded":[s.home],"notify":{"after_seconds":30}}).to_string();
     assert!(
         http(s.port, "PUT", "settings", &header, &settings)
@@ -503,5 +517,139 @@ async fn http_round_trip(s: &Shared) {
             .await
             .starts_with("HTTP/1.1 404")
     );
+    let hidden = http(s.port, "GET", "workspace", &header, "").await;
+    assert!(!hidden.contains("Private review request"));
     task.abort();
+}
+
+async fn workspace_round_trip(s: &Shared, header: &str) {
+    let body = json!({"body":"token=fake-credential","nonce":Uuid::new_v4().to_string()});
+    for invalid in [
+        body,
+        json!({"visible":[1]}),
+        json!({"body":"injected","demo_reply":"fake"}),
+    ] {
+        assert!(
+            http(
+                s.port,
+                "POST",
+                "workspace/post",
+                header,
+                &invalid.to_string()
+            )
+            .await
+            .starts_with("HTTP/1.1 400")
+        );
+    }
+    let parse = |response: String| -> Value {
+        assert!(response.starts_with("HTTP/1.1 200"), "{response}");
+        serde_json::from_str(response.split_once("\r\n\r\n").unwrap().1).unwrap()
+    };
+    let demo = json!({"body":"\\support prepare a client request","nonce":Uuid::new_v4().to_string(),"demo":true});
+    let sample = parse(http(s.port, "POST", "workspace/post", header, &demo.to_string()).await);
+    let detail = parse(
+        http(
+            s.port,
+            "GET",
+            &format!("workspace?thread={}", sample["thread"]),
+            header,
+            "",
+        )
+        .await,
+    );
+    assert!(
+        detail["turns"][0]["reply"]
+            .as_str()
+            .unwrap()
+            .contains("example.invalid")
+    );
+    let second = json!({"thread":sample["thread"],"expected":0,"nonce":Uuid::new_v4().to_string(),"body":"Follow up"});
+    let again = parse(
+        http(
+            s.port,
+            "POST",
+            "workspace/post",
+            header,
+            &second.to_string(),
+        )
+        .await,
+    );
+    assert_eq!(again["thread"], sample["thread"]);
+    let disabled =
+        json!({"body":"Only a simulation","start":true,"nonce":Uuid::new_v4().to_string()});
+    assert!(
+        http(
+            s.port,
+            "POST",
+            "workspace/post",
+            header,
+            &disabled.to_string()
+        )
+        .await
+        .starts_with("HTTP/1.1 409")
+    );
+    let mut start = event(s, "claude_code", "SessionStart");
+    start["input"]["session_id"] = json!("workspace-fake");
+    start["pid"] = json!(7654321);
+    let root = record(s, &start).await["no"].clone();
+    let msg =
+        json!({"body":"Private review request","nonce":Uuid::new_v4().to_string(),"agent":root});
+    let result = parse(http(s.port, "POST", "workspace/post", header, &msg.to_string()).await);
+    let turn = result["turn"].as_i64().unwrap();
+    let path = format!("workspace?thread={}", result["thread"]);
+    for (op, body) in [
+        ("chat.take", ""),
+        ("chat.update", "Working"),
+        ("chat.reply", "Ready for review"),
+    ] {
+        let input = json!({"op":op,"data":{"id":turn,"body":body}});
+        let reply = crate::work::agent(s, 7654321, 1700000000000000, "claude_code", &input)
+            .await
+            .unwrap();
+        if op == "chat.take" {
+            assert_eq!(reply["body"], "Private review request");
+        } else {
+            assert_eq!(reply["ok"], true);
+        }
+    }
+    let detail = parse(http(s.port, "GET", &path, header, "").await);
+    assert_eq!(detail["turns"][0]["reply"], "Ready for review");
+    let stale = json!({"thread":result["thread"],"expected":0,"body":"Wrong destination","nonce":Uuid::new_v4().to_string()});
+    assert!(
+        http(s.port, "POST", "workspace/post", header, &stale.to_string())
+            .await
+            .starts_with("HTTP/1.1 409")
+    );
+    let second = json!({"thread":result["thread"],"expected":root,"body":"Second prompt","nonce":Uuid::new_v4().to_string()});
+    let sent = parse(
+        http(
+            s.port,
+            "POST",
+            "workspace/post",
+            header,
+            &second.to_string(),
+        )
+        .await,
+    );
+    let next = sent["turn"].as_i64().unwrap();
+    let mut tool = event(s, "claude_code", "PreToolUse");
+    tool["pid"] = json!(7654321);
+    tool["input"] = json!({"session_id":"workspace-fake","cwd":s.home,"tool_name":"Bash","tool_input":{"command":format!("acb chat take {next}")},"hook_event_name":"PreToolUse","prompt_id":"fixture-turn"});
+    record(s, &tool).await;
+    let input = json!({"op":"chat.take","data":{"id":next}});
+    let reply = crate::work::agent(s, 7654321, 1700000000000000, "claude_code", &input)
+        .await
+        .unwrap();
+    assert_eq!(reply["body"], "Second prompt");
+    let mut stop = event(s, "claude_code", "Stop");
+    stop["pid"] = json!(7654321);
+    stop["input"] = json!({"session_id":"workspace-fake","cwd":s.home,"hook_event_name":"Stop","prompt_id":"fixture-turn","last_assistant_message":"Native reply"});
+    record(s, &stop).await;
+    let detail = parse(http(s.port, "GET", &path, header, "").await);
+    assert_eq!(detail["turns"][1]["reply"], "Native reply");
+    assert!(
+        http(s.port, "POST", "workspace/take", header, "{}")
+            .await
+            .starts_with("HTTP/1.1 400")
+    );
 }

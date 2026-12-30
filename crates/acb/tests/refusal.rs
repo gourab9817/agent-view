@@ -38,6 +38,9 @@ fn an_agent_cannot_change_login_or_installation_files() {
         "uninstall",
         "setup",
         "undo",
+        "isolate",
+        "ask",
+        "chats",
     ] {
         let result = std::process::Command::new(env!("CARGO_BIN_EXE_acb"))
             .arg(cmd)

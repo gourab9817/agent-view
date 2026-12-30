@@ -6,6 +6,19 @@ Start with [progress](progress.md), [test evidence](results.md) and the [step-by
 
 **Start here** — rerun the [local checks](#reproduce-the-local-checks), then follow the [operator guide](operations.md). The four R1c development items have local checks. Live installation, real-agent acceptance, the full failure matrix and reliability observation are pending. Missing hooks, indirect scripts and unrecognized commands can bypass review. Emergency stop depends on the running service.
 
+## Workspace handoff
+
+Use [the workspace guide](workspace.md) and the [two-terminal trial](operations.md#try-the-workspace-without-a-live-agent). The workspace replaces the previous front page. All previous acceptance items below remain open unless superseded in [results](results.md).
+
+| Owner check | What to verify |
+| --- | --- |
+| Browser | Run `make test-board` in an authorized isolated browser. Check desktop, mobile, dark mode, keyboard and assistive technology. Switch conversations with unfinished drafts and reconnect during a send. |
+| Worktrees | In a disposable trusted repo, test `acb isolate` with a new name, collision, dirty parent and symlink. Verify the new branch, permissions, reciprocal metadata, branch fingerprint and separate writers. |
+| Live runtimes | After approval use two isolated personal sessions and a harmless fixture. Confirm peer identity, exact pickup, unrelated Stop rejection, masks, child tools, cancellation and question blocking. A child sharing the same native process has the root identity. |
+| Delivery | Verify a preset launch and one-time handoff before enabling notices. Exercise a disconnected hook, a pending question, expired notice, closed tab and a failed or interrupted native turn. Never infer completion from a notification. |
+| Support | Verify a placeholder-only response with write tools disabled. Do not execute the request. Check for sensitive data before copying or sharing handoffs. |
+| Reliability | Follow the existing restart, wake, owner installation, approval, day and week checks. Check query size and event refresh behavior with many sessions. |
+
 ## What shipped
 
 | Area | Local baseline | Open acceptance |

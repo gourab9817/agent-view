@@ -4,6 +4,7 @@ import { App } from "./App";
 import { api } from "./board";
 import "./styles/tokens.css";
 import "./styles/board.css";
+import "./styles/workspace.css";
 
 const root = document.getElementById("root");
 if (!root) throw new Error("Board mount point is missing.");

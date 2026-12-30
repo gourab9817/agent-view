@@ -398,3 +398,11 @@ The original adapter boundary covered event translation alone. The hook CLI, pro
 For a new observer, add the manifest and event bridge in `crates/adapters/src/<id>/`. Add `crates/adapters/testdata/<id>/events.json` with cases containing native, input, type and state. The bridge exports normalize(event, directory) and emits the common hook envelope to the installed acb-hook. Only lifecycle events are accepted for observers. The bridge should drop unrecognized events, prompts, outputs, transcript paths and secrets. A brand registration does not enable controls, permissions, terminal focus, transcript collection or agent commands.
 
 Run the Rust replay tests, Node bridge tests, service simulation and browser checks. The tests discover observer cases by folder. A new protocol that requires controls needs a separate design and acceptance review.
+
+## 15. Prompt-first workspace
+
+The browser and the human terminal submit to the same Rust handler in workspace.rs. It validates typed fields, filters excluded folders, supplies simulation output only to simulated conversations, and checks trusted launch options. PostgreSQL owns durable queues, agent bindings and receipt rules. Agent actions use the existing peer checks in work.rs and remain separate from the human surface.
+
+A saved conversation can acquire one root agent. Its children and MCP tools are grouped by the observed session. A ticket can have several independent conversations. No model is selected for local storage or simulation. A real first launch uses the existing single-use prompt mechanism. The human confirms the root for later pickup. Optional idle notices use the existing channel or exact terminal lookup with fixed text. An explicit progress report, reply or verified native event updates the page through the reload stream. There is no token-by-token model stream.
+
+The service holds a reservation only for marked coding turns. The human-only isolate command creates an ignored linked checkout below an explicitly trusted project. Hooks recognize local reciprocal worktree metadata. The user owns the new branch and any cleanup. See [workspace](workspace.md) for limits and recovery.

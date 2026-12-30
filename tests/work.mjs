@@ -1,4 +1,5 @@
 // Disposable PostgreSQL. Never connect to the user's board.
+import {checkWorkspace} from "./workspace.mjs";
 import {withDatabase} from "../spikes/database.mjs";
 import {readFileSync,readdirSync} from "node:fs";
 import {execFileSync,execFile} from "node:child_process";
@@ -244,4 +245,5 @@ await withDatabase(async({env,sql,docker,name,ready})=>{
  console.log("Exact exemptions, review notes, deferred delivery and crash recovery passed");
  console.log("Hook checkout, stale approvals, single release, lost and matched receipts passed");
  console.log("Recovery, stop, sleep, prompt, rule, conflicts, usage and search passed");
+ await checkWorkspace({sql,call,parallel,request,event});
 });

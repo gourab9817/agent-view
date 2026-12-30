@@ -6,3 +6,4 @@ web/dist/
 spikes/**/out/
 *.log
 .DS_Store
+/.acb-worktrees/
